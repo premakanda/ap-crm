@@ -1,0 +1,30 @@
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+.npm-cache/
+.browser-preview/
+
+# Локальные настройки и секреты
+.env
+.env.*
+!.env.example
+.envrc
+*.pem
+*.key
+supabase/signing_keys.json
+
+# Локальное состояние инструментов
+.vercel/
+*.log
+
+# Системные файлы
+.DS_Store
+Thumbs.db
+aquaprema-crm-sprint-*-review.zip
+build/
+backups/
+dumps/
+*.dump
+*.backup
+*.sql.gz

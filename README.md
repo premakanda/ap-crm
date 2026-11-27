@@ -1,1 +1,62 @@
-# ap-crm
+# AquaPrema CRM
+
+Внутренняя CRM компании АкваПрема и практический проект по AI Engineering и архитектуре ПО. Sprint 0 даёт стартовый экран, инструменты проверки и локальную конфигурацию Supabase.
+
+## Локальный запуск
+
+Нужны Git, Node.js 22.13+ в ветке 22.x или Node.js 24+ и npm 10+. Для запуска Supabase дополнительно понадобится работающий Docker Engine с Linux-контейнерами. Отдельная установка Deno понадобится, когда появятся Edge Functions и потребуется запускать инструменты Deno напрямую.
+
+Из корня репозитория:
+
+```sh
+npm ci
+npm run dev
+```
+
+Откройте [AquaPrema CRM](http://127.0.0.1:5173). Остановить Vite можно сочетанием Ctrl+C. Экран запускается с одним Node.js и установленными зависимостями. Файл `.env` и работающий Supabase для него не требуются.
+
+В Windows PowerShell, если запуск `npm.ps1` запрещён, используйте `npm.cmd` и `npx.cmd` вместо `npm` и `npx`.
+
+## Проверки
+
+| Команда | Что проверяет |
+| --- | --- |
+| `npm run typecheck` | Типы приложения, теста и конфигурации Vite |
+| `npm run lint` | Правила ESLint, включая React Hooks |
+| `npm test` | Рендер стартового экрана и пустого списка обращений |
+| `npm run check` | TypeScript, ESLint и тест одним запуском |
+| `npm run build` | TypeScript и сборку Vite в `apps/web/dist/` |
+
+## Локальный Supabase
+
+Запустите Docker Desktop или другой совместимый Docker Engine. Убедитесь, что `docker info` возвращает сведения о сервере. Затем выполните из корня репозитория:
+
+```sh
+npx --yes supabase@3.4.0 start
+```
+
+CLI скачает образы при первом запуске. Конфигурация уже находится в `supabase/config.jsonc`. Повторный `init` и аккаунт в Supabase не требуются. Стандартные адреса проекта указаны ниже. [Документация Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started)
+
+В локальной конфигурации используется PostgreSQL 17. URL для Auth совпадает с адресом Vite. Самостоятельная регистрация, анонимный вход и загрузка начальных данных отключены до появления согласованных сценариев доступа и тестовых данных.
+
+| Сервис | Локальный адрес |
+| --- | --- |
+| API | `http://127.0.0.1:54321` |
+| PostgreSQL | `127.0.0.1:54322` |
+| Studio | `http://127.0.0.1:54323` |
+
+Для остановки выполните `npx --yes supabase@3.4.0 stop`. Если CLI не может подключиться к Docker, проверьте состояние Docker Desktop и контекст через `docker context ls`.
+
+`.env.example` перечисляет имена переменных для будущих интеграций. Vite ищет свои переменные в каталоге `apps/web`. В переменные с префиксом `VITE_` помещайте только значения, которые можно раскрыть браузеру. Серверные токены храните в окружении серверных функций.
+
+## Документация
+
+- [Требования и открытые вопросы](docs/requirements.md)
+- [Дорожная карта](docs/roadmap.md)
+- [Диаграммы C4](docs/architecture/c4.md)
+- [ADR-001. Monorepo и границы модулей](docs/adr/001-monorepo-and-module-boundaries.md)
+- [ADR-002. Модель CRM и идентичность внешних событий](docs/adr/002-domain-and-integration-identity.md)
+- [ADR-003. Серверная граница интеграции сайта](docs/adr/003-website-api-boundary.md)
+- [ADR-004. AI, конфиденциальность и подтверждение действий](docs/adr/004-ai-privacy-and-human-approval.md)
+- [ADR-005. Repository Strategy](docs/adr/005-repository-strategy.md)
+- [Правила разработки](AGENTS.md)
