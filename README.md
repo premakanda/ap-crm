@@ -4,7 +4,7 @@
 
 ## Локальный запуск
 
-Нужны Git, Node.js 22.13+ в ветке 22.x или Node.js 24+ и npm 10+. Для запуска Supabase дополнительно понадобится работающий Docker Engine с Linux-контейнерами. Отдельная установка Deno понадобится, когда появятся Edge Functions и потребуется запускать инструменты Deno напрямую.
+Нужны Git, Node.js 22.13+ в ветке 22.x или Node.js 24+ и npm 10+. Для запуска Supabase дополнительно понадобится работающий Docker Engine с Linux-контейнерами. Отдельный Deno CLI отложен до Sprint 03 вместе с разработкой Edge Functions.
 
 Из корня репозитория:
 
@@ -24,7 +24,8 @@ npm run dev
 | `npm run typecheck` | Типы приложения, теста и конфигурации Vite |
 | `npm run lint` | Правила ESLint, включая React Hooks |
 | `npm test` | Рендер стартового экрана и пустого списка обращений |
-| `npm run check` | TypeScript, ESLint и тест одним запуском |
+| `npm run test:infra` | Защиту infra-команд на имитации Docker без изменения контейнеров |
+| `npm run check` | TypeScript, ESLint, smoke test и инфраструктурные тесты одним запуском |
 | `npm run build` | TypeScript и сборку Vite в `apps/web/dist/` |
 
 ## Локальный Supabase
@@ -32,7 +33,7 @@ npm run dev
 Запустите Docker Desktop или другой совместимый Docker Engine. Убедитесь, что `docker info` возвращает сведения о сервере. Затем выполните из корня репозитория:
 
 ```sh
-npx --yes supabase@3.4.0 start
+npm run infra:start
 ```
 
 CLI скачает образы при первом запуске. Конфигурация уже находится в `supabase/config.jsonc`. Повторный `init` и аккаунт в Supabase не требуются. Стандартные адреса проекта указаны ниже. [Документация Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started)
@@ -45,15 +46,21 @@ CLI скачает образы при первом запуске. Конфиг
 | PostgreSQL | `127.0.0.1:54322` |
 | Studio | `http://127.0.0.1:54323` |
 
-Для остановки выполните `npx --yes supabase@3.4.0 stop`. Если CLI не может подключиться к Docker, проверьте состояние Docker Desktop и контекст через `docker context ls`.
+Для остановки выполните `npm run infra:stop`. Состояние можно посмотреть через `npm run infra:status`. Вывод статуса содержит локальные ключи и пароли, поэтому храните его только в своём терминале. Если CLI не может подключиться к Docker, проверьте состояние Docker Desktop и контекст через `docker context ls`.
+
+Команда старта использует CLI 3.4.0 и сеть `ap-crm-local` с публикацией портов на `127.0.0.1`. Для контейнеров, запущенных ранее с другими привязками, выполните остановку и повторный старт с сохранением томов.
 
 `.env.example` перечисляет имена переменных для будущих интеграций. Vite ищет свои переменные в каталоге `apps/web`. В переменные с префиксом `VITE_` помещайте только значения, которые можно раскрыть браузеру. Серверные токены храните в окружении серверных функций.
 
 ## Документация
 
+- [Контекст проекта и передача работы](docs/project-context.md)
+
 - [Требования и открытые вопросы](docs/requirements.md)
 - [Дорожная карта](docs/roadmap.md)
 - [Диаграммы C4](docs/architecture/c4.md)
+- [Локальная инфраструктура для разработчика](docs/development/local-infrastructure.md)
+- [Локальное развёртывание и C4 Deployment](docs/architecture/deployment-local.md)
 - [ADR-001. Monorepo и границы модулей](docs/adr/001-monorepo-and-module-boundaries.md)
 - [ADR-002. Модель CRM и идентичность внешних событий](docs/adr/002-domain-and-integration-identity.md)
 - [ADR-003. Серверная граница интеграции сайта](docs/adr/003-website-api-boundary.md)
