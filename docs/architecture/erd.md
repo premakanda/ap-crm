@@ -87,6 +87,7 @@ erDiagram
         text integration_key
         text external_event_id
         text status
+        text payload_fingerprint
         timestamptz created_at
         timestamptz updated_at
     }
@@ -109,7 +110,7 @@ channel задаётся токеном в верхнем регистре. Дл
 
 Индексы покрывают все дочерние FK, историю сообщений, списки заявок и ожидающие webhook-события. UNIQUE и PK создают дополнительные индексы PostgreSQL.
 
-WebhookEvent хранит идентичность и состояние RECEIVED / PROCESSED / FAILED. Raw payload и секреты не сохраняются. Атомарная обработка события и повторная доставка будут реализованы серверным сценарием позднее.
+WebhookEvent хранит идентичность и состояние RECEIVED / PROCESSED / FAILED. Raw payload и секреты не сохраняются. Sprint 04 добавляет nullable payload_fingerprint (SHA-256 значимых полей), атомарную RPC receive_telegram_text и reserve_telegram_reply. Успешный приём фиксирует PROCESSED; при сбое вся транзакция, включая событие, откатывается. Идемпотентность отправки использует messages.id=requestId, состояния PENDING/SENT/FAILED; см. [ADR-008](../adr/008-telegram-integration.md).
 
 ## Закрытие диалога
 

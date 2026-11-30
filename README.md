@@ -29,7 +29,7 @@ npm run dev
 | `npm run backend:check` | Типы серверного кода Deno |
 | `npm run backend:lint`, `npm run backend:fmt` | Lint и проверку форматирования Backend |
 | `npm run backend:test` | Unit-тесты бизнес-правил и HTTP-адаптера |
-| `npm run backend:test:integration` | Репозитории PostgreSQL и локальный endpoint create-lead |
+| `npm run backend:test:integration` | PostgreSQL, create-lead, telegram-webhook и send-message с синтетическим транспортом |
 | `npm run check` | TypeScript, ESLint, smoke test и инфраструктурные тесты одним запуском |
 | `npm run build` | TypeScript и сборку Vite в `apps/web/dist/` |
 
@@ -70,6 +70,9 @@ CLI скачает образы при первом запуске. Конфиг
 - [Локальное развёртывание и C4 Deployment](docs/architecture/deployment-local.md)
 - [База данных и SQL-тесты](docs/development/database.md)
 - [Backend и локальная Edge Function](docs/development/backend.md)
+- [Telegram: тесты, состояния отправки и безопасное подключение бота](docs/development/telegram.md)
+- [Telegram Live: proxy, ngrok и практическая проверка](docs/development/telegram-live.md)
+- [ADR-008. Telegram и атомарные workflows](docs/adr/008-telegram-integration.md)
 - [C4 Component Backend](docs/architecture/c3-backend.md)
 - [ERD и доступ к данным](docs/architecture/erd.md)
 - [ADR-001. Monorepo и границы модулей](docs/adr/001-monorepo-and-module-boundaries.md)

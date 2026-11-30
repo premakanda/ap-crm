@@ -1,12 +1,13 @@
 # C4 Component — Backend Sprint 03
 
-Диаграмма раскрывает контейнер Edge Functions. Реализован create-lead, остальные сценарии доступны как внутренний Application API. Telegram и AI не подключены.
+Диаграмма раскрывает контейнер Edge Functions. Реализованы create-lead, telegram-webhook и send-message. Telegram проверен локально синтетически, реальный бот и AI не подключены.
 
 ```mermaid
 C4Component
     title AquaPrema CRM - Backend Components
     Container_Ext(caller, "Caller", "HTTP client", "Verified employee request")
     Container_Ext(auth, "Supabase Auth", "GoTrue", "Validates user JWT")
+    Container_Ext(telegram, "Telegram", "Bot API", "Real bot verification deferred")
     ContainerDb_Ext(db, "PostgreSQL", "Supabase Data API", "Sprint 02 schema and RLS")
     Container_Boundary(edge, "Edge Functions / Deno") {
         Component(root, "create-lead/index.ts", "Composition root", "Builds clients, repositories and handler")
@@ -16,6 +17,12 @@ C4Component
         Component(ports, "Repository contracts", "application/ports.ts", "Interfaces, Clock and IdGenerator")
         Component(repo, "SupabaseRepositories", "infrastructure", "Persistence, uniqueness and CAS")
         Component(memory, "InMemoryRepositories", "infrastructure", "Unit test implementation")
+        Component(msgHttp, "Messaging HTTP", "adapters/messaging-http.ts", "Secret webhook and JWT send-message")
+        Component(msgRoot, "Messaging composition", "Entrypoints and messaging-runtime.ts", "Builds auth, store, provider and handlers")
+        Component(msgApp, "Messaging", "application/messaging.ts", "Receive and reserve-dispatch-finish workflows")
+        Component(msgPorts, "Messaging contracts", "Application", "MessagingStore and MessagingProvider")
+        Component(msgStore, "SupabaseMessagingStore", "Infrastructure", "Atomic receive RPC and outgoing reservation")
+        Component(tg, "TelegramAdapter", "Infrastructure / fetch", "Single sendMessage attempt with timeout")
     }
     Rel(caller, http, "POST create-lead", "JWT and JSON")
     Rel(root, http, "Injects authentication and use case")
@@ -27,6 +34,17 @@ C4Component
     Rel(repo, ports, "Implements")
     Rel(memory, ports, "Implements for unit tests")
     Rel(repo, db, "Server client reads and writes", "PostgREST")
+    Rel(telegram, msgHttp, "POST private text update", "Secret header")
+    Rel(msgRoot, msgHttp, "Injects dependencies and verified actor")
+    Rel(msgRoot, auth, "getUser validates staff JWT")
+    Rel(msgRoot, repo, "Reads verified employee profile")
+    Rel(caller, msgHttp, "POST send-message", "Verified staff JWT")
+    Rel(msgHttp, msgApp, "Passes validated input")
+    Rel(msgApp, msgPorts, "Depends on contracts")
+    Rel(msgStore, msgPorts, "Implements storage")
+    Rel(tg, msgPorts, "Implements provider")
+    Rel(msgStore, db, "RPC transaction, reservation and status", "PostgREST")
+    Rel(tg, telegram, "Sends plain text once", "HTTPS")
 ```
 
 Application → contracts отражает зависимости исходного кода, repo → Data API — поток исполнения. Domain и Application не импортируют инфраструктуру. В момент выполнения внедрённый repository обращается к PostgreSQL.

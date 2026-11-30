@@ -41,6 +41,16 @@
     "inspector_port": 8083
   },
   "functions": {
+    "telegram-webhook": {
+      "enabled": true,
+      "verify_jwt": false,
+      "entrypoint": "./functions/telegram-webhook/index.ts"
+    },
+    "send-message": {
+      "enabled": true,
+      "verify_jwt": true,
+      "entrypoint": "./functions/send-message/index.ts"
+    },
     "create-lead": {
       "enabled": true,
       "verify_jwt": true,

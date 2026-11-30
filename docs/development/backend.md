@@ -60,7 +60,7 @@ getUser проверяет токен запросом к Auth. Использу
 
 ## Сценарии и конкуренция
 
-Crm предоставляет createCustomer, findCustomer/findCustomerByChannel, createConversation, findConversation/findConversationByChannel, saveMessage, createLead, changeLeadStatus, closeConversation и reopenConversation. Первые операции предназначены для доверенных внутренних адаптеров. Опубликован только create-lead. Новые endpoints потребуют собственной авторизационной границы.
+Crm предоставляет createCustomer, findCustomer/findCustomerByChannel, createConversation, findConversation/findConversationByChannel, saveMessage, createLead, changeLeadStatus, closeConversation и reopenConversation. Первые операции предназначены для доверенных внутренних адаптеров. Sprint 04 добавил telegram-webhook и send-message через отдельные Messaging use cases и контракты. Контракты, проверка доступа, синтетическое окружение для запуска всех функций и правила PENDING описаны в [Telegram](telegram.md). create-lead сохраняет прежнюю авторизацию.
 
 Переходы Lead соответствуют принятой матрице. SCHEDULED требует scheduledAt, COMPLETED — completedAt. Закрытие выставляет closedAt, повторное открытие очищает его. Повтор close/open безопасен для уже целевого состояния.
 

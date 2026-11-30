@@ -3,10 +3,10 @@
   "fmt": { "lineWidth": 100 },
   "lint": { "rules": { "tags": ["recommended"] } },
   "tasks": {
-    "check": "deno check create-lead/index.ts tests/unit.test.ts tests/integration.test.ts tests/endpoint.test.ts",
-    "lint": "deno lint _shared create-lead tests",
-    "fmt": "deno fmt --check _shared create-lead tests deno.json",
-    "test": "deno test tests/unit.test.ts",
-    "test:integration": "deno test --allow-env --allow-net tests/integration.test.ts tests/endpoint.test.ts"
+    "check": "deno check create-lead/index.ts telegram-webhook/index.ts send-message/index.ts tests/*.test.ts",
+    "lint": "deno lint _shared create-lead telegram-webhook send-message tests",
+    "fmt": "deno fmt --check _shared create-lead telegram-webhook send-message tests deno.json",
+    "test": "deno test tests/unit.test.ts tests/messaging-unit.test.ts",
+    "test:integration": "deno test --allow-env --allow-net tests/integration.test.ts tests/endpoint.test.ts tests/telegram-integration.test.ts"
   }
 }

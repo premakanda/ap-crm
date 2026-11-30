@@ -15,7 +15,7 @@
     "typecheck": "npm run typecheck --workspace @aquaprema/web",
     "lint": "npm run lint --workspace @aquaprema/web",
     "test": "npm run test --workspace @aquaprema/web",
-    "check": "npm run typecheck && npm run lint && npm test && npm run test:infra",
+    "check": "npm run typecheck && npm run lint && npm test && npm run test:infra && npm run test:telegram-live",
     "test:infra": "node --test scripts/infra.test.mjs",
     "test:db": "node scripts/test-database.mjs",
     "backend:check": "node scripts/backend.mjs check",
@@ -25,6 +25,12 @@
     "backend:test:integration": "node scripts/backend.mjs test:integration",
     "infra:start": "node scripts/infra.mjs start",
     "infra:stop": "node scripts/infra.mjs stop",
-    "infra:status": "node scripts/infra.mjs status"
+    "infra:status": "node scripts/infra.mjs status",
+    "telegram:proxy": "node --env-file=.env.telegram.live.local scripts/telegram-proxy.mjs",
+    "telegram:tunnel": "node --env-file=.env.ngrok.local scripts/telegram-tunnel.mjs",
+    "telegram:webhook:status": "node --env-file=.env.telegram.live.local scripts/telegram-webhook.mjs status",
+    "telegram:webhook:configure": "node --env-file=.env.telegram.live.local scripts/telegram-webhook.mjs configure --approved-tunnel",
+    "telegram:webhook:disable": "node --env-file=.env.telegram.live.local scripts/telegram-webhook.mjs disable",
+    "test:telegram-live": "node --test scripts/telegram-proxy.test.mjs scripts/telegram-live.test.mjs"
   }
 }
