@@ -25,10 +25,13 @@ npm run dev
 | `npm run lint` | Правила ESLint, включая React Hooks |
 | `npm test` | Рендер стартового экрана и пустого списка обращений |
 | `npm run test:infra` | Защиту infra-команд на имитации Docker без изменения контейнеров |
+| `npm run test:db` | Миграции, seed, pgTAP и воспроизводимость на двух новых изолированных локальных БД |
 | `npm run check` | TypeScript, ESLint, smoke test и инфраструктурные тесты одним запуском |
 | `npm run build` | TypeScript и сборку Vite в `apps/web/dist/` |
 
 ## Локальный Supabase
+
+Тестовые БД по умолчанию сохраняются. Команда `npm run test:db -- --cleanup` явно разрешает удалить только БД, созданные текущим процессом. Ранее существовавшие БД и volumes сохраняются. Подробности приведены в [инструкции базы данных](docs/development/database.md).
 
 Запустите Docker Desktop или другой совместимый Docker Engine. Убедитесь, что `docker info` возвращает сведения о сервере. Затем выполните из корня репозитория:
 
@@ -61,9 +64,12 @@ CLI скачает образы при первом запуске. Конфиг
 - [Диаграммы C4](docs/architecture/c4.md)
 - [Локальная инфраструктура для разработчика](docs/development/local-infrastructure.md)
 - [Локальное развёртывание и C4 Deployment](docs/architecture/deployment-local.md)
+- [База данных и SQL-тесты](docs/development/database.md)
+- [ERD и доступ к данным](docs/architecture/erd.md)
 - [ADR-001. Monorepo и границы модулей](docs/adr/001-monorepo-and-module-boundaries.md)
 - [ADR-002. Модель CRM и идентичность внешних событий](docs/adr/002-domain-and-integration-identity.md)
 - [ADR-003. Серверная граница интеграции сайта](docs/adr/003-website-api-boundary.md)
 - [ADR-004. AI, конфиденциальность и подтверждение действий](docs/adr/004-ai-privacy-and-human-approval.md)
 - [ADR-005. Repository Strategy](docs/adr/005-repository-strategy.md)
+- [ADR-006. Модель данных и доступ](docs/adr/006-data-model-identity-and-access.md)
 - [Правила разработки](AGENTS.md)
