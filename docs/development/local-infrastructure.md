@@ -11,7 +11,7 @@ Docker Desktop запускает Linux-контейнеры сервисов н
 | npm | 10.9.3 |
 | Docker Client / Linux Engine | 28.0.1 / 28.0.1 |
 | Supabase CLI | 3.4.0 через npx |
-| Отдельный Deno CLI | Отсутствует в проверенном окружении |
+| Отдельный Deno CLI | 2.9.8 portable в .tools/deno, установлен в Sprint 03 |
 
 Запустите Docker Desktop с Linux-контейнерами. `docker context show` должен указывать на нужный локальный Engine, в проверенном окружении это `desktop-linux`. Проверьте `docker version`, сервер должен отвечать. На первый запуск понадобятся интернет для npx и образов, место на диске и ресурсы Docker.
 
@@ -51,7 +51,7 @@ PostgREST 3000, Auth 9999, Realtime 4000 и postgres-meta 8080 доступны 
 
 Edge Runtime включён в конфигурации и контейнер запущен. Фактическая команда содержит `--port=8081`. Listener 8081 подтверждён в /proc/net/tcp, HTTP-запрос из контейнера Realtime к `http://supabase_edge_runtime_ap-crm:8081/` возвращает 404 с curl exit 0. Ранняя проверка порта 9000 ошибочно использовала порт примера self-hosting. Этот порт в локальном стеке не слушает.
 
-404 на корне Runtime и gateway /functions/v1/ подтверждает ответ HTTP, но не исполнение пользовательской функции. В проекте нет функций. Проверка первого согласованного обработчика переносится в Sprint 03 вместе с серверными сценариями, валидацией и тестированием ошибок. Функция только ради этой проверки в Sprint 01 не создаётся. [Локальная диагностика Edge Functions](https://supabase.com/kb/troubleshooting/issues-serving-edge-functions-locally)
+404 на корне Runtime и gateway /functions/v1/ подтверждает ответ HTTP. В Sprint 03 добавлена create-lead: её реальное исполнение через gateway проверено с user JWT и ролями ADMIN/MANAGER, успешные запросы вернули 201. Запуск функции и отрицательные проверки описаны в [Backend](backend.md). [Локальная диагностика Edge Functions](https://supabase.com/kb/troubleshooting/issues-serving-edge-functions-locally)
 
 Для Realtime проверено открытие WebSocket через gateway. Подписки на изменения бизнес-таблиц будут проверяться после создания модели данных и сценариев CRM.
 
@@ -83,16 +83,7 @@ npm run infra:stop
 
 ## Deno в Sprint 03
 
-Отдельный CLI Deno нужен для будущих команд разработки и тестирования Deno. Контейнер Supabase Edge Runtime имеет собственный runtime. По решению владельца установка и проверка Deno CLI отложены до Sprint 03. Отсутствие Deno в PATH не является незакрытым замечанием Sprint 01.
-
-В Sprint 03 после согласования версии владелец может установить Deno через Windows Package Manager и проверить PATH в новом терминале.
-
-```powershell
-winget install --id DenoLand.Deno --exact --version <согласованная-версия>
-deno --version
-```
-
-Доступные версии можно посмотреть через `winget show --id DenoLand.Deno --exact --versions`. Способы установки описаны в [официальной документации Deno](https://docs.deno.com/runtime/getting_started/installation/).
+Установка была отложена из Sprint 01 до Sprint 03. После разрешения владельца установлен Deno 2.9.8 portable в .tools/deno без изменения системного PATH. Команды backend:* находят этот бинарник автоматически. Инструкция установки и проверки — в [Backend](backend.md). Контейнер Supabase Edge Runtime использует собственный runtime; CLI Deno нужен для check, lint, fmt и тестов.
 
 ## Типовые проблемы
 

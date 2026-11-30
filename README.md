@@ -4,7 +4,7 @@
 
 ## Локальный запуск
 
-Нужны Git, Node.js 22.13+ в ветке 22.x или Node.js 24+ и npm 10+. Для запуска Supabase дополнительно понадобится работающий Docker Engine с Linux-контейнерами. Отдельный Deno CLI отложен до Sprint 03 вместе с разработкой Edge Functions.
+Нужны Git, Node.js 22.13+ в ветке 22.x или Node.js 24+ и npm 10+. Для запуска Supabase дополнительно понадобится работающий Docker Engine с Linux-контейнерами. Backend Sprint 03 проверен с Deno 2.9.8, локальная установка и команды описаны в инструкции Backend.
 
 Из корня репозитория:
 
@@ -26,6 +26,10 @@ npm run dev
 | `npm test` | Рендер стартового экрана и пустого списка обращений |
 | `npm run test:infra` | Защиту infra-команд на имитации Docker без изменения контейнеров |
 | `npm run test:db` | Миграции, seed, pgTAP и воспроизводимость на двух новых изолированных локальных БД |
+| `npm run backend:check` | Типы серверного кода Deno |
+| `npm run backend:lint`, `npm run backend:fmt` | Lint и проверку форматирования Backend |
+| `npm run backend:test` | Unit-тесты бизнес-правил и HTTP-адаптера |
+| `npm run backend:test:integration` | Репозитории PostgreSQL и локальный endpoint create-lead |
 | `npm run check` | TypeScript, ESLint, smoke test и инфраструктурные тесты одним запуском |
 | `npm run build` | TypeScript и сборку Vite в `apps/web/dist/` |
 
@@ -65,6 +69,8 @@ CLI скачает образы при первом запуске. Конфиг
 - [Локальная инфраструктура для разработчика](docs/development/local-infrastructure.md)
 - [Локальное развёртывание и C4 Deployment](docs/architecture/deployment-local.md)
 - [База данных и SQL-тесты](docs/development/database.md)
+- [Backend и локальная Edge Function](docs/development/backend.md)
+- [C4 Component Backend](docs/architecture/c3-backend.md)
 - [ERD и доступ к данным](docs/architecture/erd.md)
 - [ADR-001. Monorepo и границы модулей](docs/adr/001-monorepo-and-module-boundaries.md)
 - [ADR-002. Модель CRM и идентичность внешних событий](docs/adr/002-domain-and-integration-identity.md)
@@ -72,4 +78,5 @@ CLI скачает образы при первом запуске. Конфиг
 - [ADR-004. AI, конфиденциальность и подтверждение действий](docs/adr/004-ai-privacy-and-human-approval.md)
 - [ADR-005. Repository Strategy](docs/adr/005-repository-strategy.md)
 - [ADR-006. Модель данных и доступ](docs/adr/006-data-model-identity-and-access.md)
+- [ADR-007. Архитектура Backend](docs/adr/007-backend-architecture.md)
 - [Правила разработки](AGENTS.md)

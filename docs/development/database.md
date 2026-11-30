@@ -67,9 +67,9 @@ psql сам по себе возвращает exit 0 и при TAP not ok. Пр
 
 JWT subject устанавливается через request.jwt.claim.sub в тестовой сессии. Это моделирует доверенное назначение subject сервером PostgREST. Проверяется отсутствие доступа без профиля, запрет прямых записей, чтения webhook и повышения роли. Дополнительный временный UPDATE grant на profiles доказывает, что RLS также блокирует повышение роли.
 
-Тестовый административный session_user может переключать роли для проверки. Это не возможность браузера выполнять SET ROLE. Членство самой authenticated в service_role проверено отдельно. Полный HTTP-login/Auth UI и серверные обработчики относятся к следующим спринтам.
+Тестовый административный session_user может переключать роли для проверки. Это не возможность браузера выполнять SET ROLE. Членство самой authenticated в service_role проверено отдельно. В Sprint 03 HTTP-login и защищённый create-lead проверены integration-тестами; Auth UI остаётся будущей задачей.
 
-Права описаны в [ERD](../architecture/erd.md), решения — в [ADR-006](../adr/006-data-model-identity-and-access.md). Допустимые переходы Lead будут реализованы в Sprint 03.
+Права описаны в [ERD](../architecture/erd.md), решения — в [ADR-006](../adr/006-data-model-identity-and-access.md). Допустимые переходы Lead реализованы в Domain и Application Sprint 03, см. [Backend](backend.md).
 
 ## closed_at и повторное открытие
 

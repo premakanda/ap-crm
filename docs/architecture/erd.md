@@ -147,4 +147,4 @@ stateDiagram-v2
     SCHEDULED --> NEGOTIATION
 ```
 
-SCHEDULED требует scheduled_at, COMPLETED требует completed_at. Эти инварианты строки обеспечены CHECK уже в Sprint 02. Проверка допустимого перехода между старым и новым статусом остаётся сценарием Sprint 03. Переходы из COMPLETED и CANCELLED не согласованы. Статусы Conversation и доставки Message независимы от Lead.
+SCHEDULED требует scheduled_at, COMPLETED требует completed_at. Эти инварианты строки обеспечены CHECK уже в Sprint 02. Допустимые переходы проверяются в domain/rules.ts и application/crm.ts Backend Sprint 03. Все 49 пар статусов покрыты unit-тестом. Переходы из COMPLETED и CANCELLED запрещены. Статусы Conversation и доставки Message независимы от Lead.

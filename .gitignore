@@ -25,6 +25,8 @@ aquaprema-crm-sprint-*-review.zip
 build/
 backups/
 dumps/
+.tools/
+.deno-cache/
 *.dump
 *.backup
 *.sql.gz

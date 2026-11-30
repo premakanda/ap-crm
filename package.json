@@ -18,6 +18,11 @@
     "check": "npm run typecheck && npm run lint && npm test && npm run test:infra",
     "test:infra": "node --test scripts/infra.test.mjs",
     "test:db": "node scripts/test-database.mjs",
+    "backend:check": "node scripts/backend.mjs check",
+    "backend:lint": "node scripts/backend.mjs lint",
+    "backend:fmt": "node scripts/backend.mjs fmt",
+    "backend:test": "node scripts/backend.mjs test",
+    "backend:test:integration": "node scripts/backend.mjs test:integration",
     "infra:start": "node scripts/infra.mjs start",
     "infra:stop": "node scripts/infra.mjs stop",
     "infra:status": "node scripts/infra.mjs status"

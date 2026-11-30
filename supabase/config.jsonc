@@ -40,6 +40,13 @@
     "policy": "per_worker",
     "inspector_port": 8083
   },
+  "functions": {
+    "create-lead": {
+      "enabled": true,
+      "verify_jwt": true,
+      "entrypoint": "./functions/create-lead/index.ts"
+    }
+  },
   "analytics": {
     "enabled": false
   }

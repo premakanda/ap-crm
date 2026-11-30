@@ -22,7 +22,7 @@ C4Deployment
                 Container(studio, "Studio", "Web app", "127.0.0.1:54323 to 3000")
                 Container(meta, "Postgres Meta", "Metadata API", "Internal 8080")
                 Container(mail, "Mailpit", "Local mail", "127.0.0.1:54324 to 8025")
-                Container(edge, "Edge Runtime container", "Deno-based image", "Internal HTTP 8081 verified, function execution planned for Sprint 03")
+                Container(edge, "Edge Runtime container", "Deno-based image", "Internal HTTP 8081, create-lead execution verified in Sprint 03")
                 ContainerDb(db, "PostgreSQL 17.12", "PostgreSQL", "127.0.0.1:54322 to 5432")
             }
             Deployment_Node(volumes, "Persistent Docker volumes", "Docker storage") {
@@ -41,7 +41,7 @@ C4Deployment
     Rel(db, dbvolume, "Persists data", "Volume mount")
 ```
 
-Все узлы сервисов отражают фактически обнаруженные контейнеры. PostgreSQL, Studio, Auth, Data API и Mailpit проверены локальными запросами. Для Realtime проверено открытие WebSocket через gateway, полноценная подписка на бизнес-данные запланирована позднее. Для Edge Runtime подтверждены процесс, TCP-listener 8081 и HTTP-ответ 404. Проверка исполнения первой согласованной функции отложена до Sprint 03. Ребро монтирования edge-volume не нарисовано, поскольку том существует, но фактический mount текущего контейнера не обнаружен.
+Все узлы сервисов отражают локальную инфраструктуру. В Sprint 03 дополнительно подтверждено исполнение create-lead через gateway с проверкой JWT и роли. Старт functions serve монтирует рабочий код функций, детали первоначального Sprint 01 не описывают новый lifecycle serving. Полноценные бизнес-подписки Realtime остаются будущей проверкой.
 
 Реализованный frontend пока получает данные только из собственного кода. Вызовы Supabase из CRM, бизнес-функции, Telegram, AI, RAG и сайт остаются планом из [Context и Container](c4.md).
 
