@@ -1,0 +1,160 @@
+import { createClient } from '@supabase/supabase-js'
+import type { CrmApi, Profile, Snapshot, User } from '../core/model'
+
+export function configuredApi(): CrmApi | null {
+  const url = import.meta.env.VITE_SUPABASE_URL
+  const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
+  if (!url || !key) return null
+  const target = new URL(url)
+  // Sprint 05 runs locally only. Reject accidentally configured cloud/service credentials.
+  if (
+    target.protocol !== 'http:' || !['127.0.0.1', 'localhost'].includes(target.hostname) ||
+    target.port !== '54321'
+  ) throw new Error('Разрешён только локальный Supabase на порту 54321.')
+  if (key.startsWith('sb_secret_')) throw new Error('Серверный ключ запрещён в браузере.')
+  if (key.startsWith('eyJ')) {
+    try {
+      if (
+        JSON.parse(atob(key.split('.')[1].replaceAll('-', '+').replaceAll('_', '/'))).role !==
+          'anon'
+      ) throw new Error()
+    } catch {
+      throw new Error('Используйте только публичный anon/publishable ключ.')
+    }
+  }
+  return supabaseApi(url, key)
+}
+export function supabaseApi(url: string, key: string): CrmApi {
+  const client = createClient(url, key, {
+    auth: {
+      persistSession: true,
+      autoRefreshToken: true,
+      detectSessionInUrl: false,
+      storageKey: 'aquaprema-crm-auth',
+    },
+  })
+  const user = (value: { id: string; email?: string } | null): User | null =>
+    value ? { id: value.id, email: value.email ?? '' } : null
+  const command = async (name: string, body: unknown) => {
+    const session = await client.auth.getSession()
+    if (session.error || !session.data.session) throw new Error('Сессия завершена. Войдите снова.')
+    let response: Response
+    try {
+      response = await fetch(url + '/functions/v1/' + name, {
+        method: 'POST',
+        headers: {
+          apikey: key,
+          Authorization: 'Bearer ' + session.data.session.access_token,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(20000),
+      })
+    } catch {
+      throw new Error('Ответ сервера не получен. Проверьте состояние операции перед повтором.')
+    }
+    const result = await response.json().catch(() => null)
+    if (!response.ok) {
+      const code = result?.error?.code
+      if (response.status === 401) throw new Error('Сессия завершена. Войдите снова.')
+      if (response.status === 403) throw new Error('Недостаточно прав для этой операции.')
+      if (code === 'CONFLICT') {
+        throw new Error('Запись изменилась или переход недоступен. Обновите данные.')
+      }
+      if (code === 'VALIDATION') throw new Error('Проверьте поля и настройки канала.')
+      throw new Error('Не удалось выполнить операцию. Обновите данные перед повтором.')
+    }
+    if (!result?.data) throw new Error('Сервер вернул неподтверждённый результат.')
+    return result.data
+  }
+  const all = async (table: string) => {
+    const data: unknown[] = []
+    for (let page = 0; page < 100; page++) {
+      const result = await client.from(table).select('*').order('id').range(
+        page * 1000,
+        page * 1000 + 999,
+      )
+      if (result.error) throw new Error('Данные недоступны.')
+      data.push(...result.data)
+      if (result.data.length < 1000) return data
+    }
+    throw new Error('Выборка слишком велика.')
+  }
+  return {
+    session: async () => {
+      const result = await client.auth.getSession()
+      if (result.error) throw new Error('Сессия недоступна.')
+      return user(result.data.session?.user ?? null)
+    },
+    onAuth: (listener) => {
+      let active = true
+      const { data } = client.auth.onAuthStateChange((_event, session) => {
+        setTimeout(() => {
+          if (active) listener(user(session?.user ?? null))
+        }, 0)
+      })
+      return () => {
+        active = false
+        data.subscription.unsubscribe()
+      }
+    },
+    signIn: async (email, password) => {
+      const { error } = await client.auth.signInWithPassword({ email, password })
+      if (error) throw new Error('Не удалось войти. Проверьте email, пароль и доступность сервиса.')
+    },
+    signOut: async () => {
+      const { error } = await client.auth.signOut({ scope: 'local' })
+      if (error) throw new Error('Выход не подтверждён.')
+    },
+    profile: async (id) => {
+      const verified = await client.auth.getUser()
+      if (verified.error || verified.data.user?.id !== id) {
+        throw new Error('Сессия недействительна.')
+      }
+      const result = await client.from('profiles').select('id,role,display_name').eq('id', id)
+        .maybeSingle()
+      if (result.error) throw new Error('Профиль недоступен.')
+      return result.data as Profile | null
+    },
+    snapshot: async () => {
+      const [customers, conversations, messages, leads] = await Promise.all([
+        all('customers'),
+        all('conversations'),
+        all('messages'),
+        all('leads'),
+      ])
+      return { customers, conversations, messages, leads } as Snapshot
+    },
+    watch: (change, connection) => {
+      let active = true
+      const channel = client.channel('crm-' + crypto.randomUUID())
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'conversations' }, change)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, change)
+        .subscribe((status) => {
+          if (active) {
+            connection(
+              status === 'SUBSCRIBED'
+                ? 'online'
+                : status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED'
+                ? 'offline'
+                : 'connecting',
+            )
+          }
+        })
+      return () => {
+        active = false
+        void client.removeChannel(channel)
+      }
+    },
+    send: async (input) => {
+      const reply = await command('send-message', input)
+      if (
+        reply.messageId !== input.requestId ||
+        !['PENDING', 'SENT', 'FAILED'].includes(reply.deliveryStatus)
+      ) throw new Error('Результат отправки не подтверждён. Проверьте чат перед повтором.')
+      return reply
+    },
+    createLead: (input) => command('create-lead', input),
+    changeLead: (input) => command('change-lead-status', input),
+  }
+}

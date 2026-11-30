@@ -1,6 +1,6 @@
 # AquaPrema CRM
 
-Внутренняя CRM компании АкваПрема и практический проект по AI Engineering и архитектуре ПО. Sprint 0 даёт стартовый экран, инструменты проверки и локальную конфигурацию Supabase.
+Внутренняя CRM компании АкваПрема и практический проект по AI Engineering и архитектуре ПО. Sprint 05 добавляет рабочий интерфейс: вход сотрудников, диалоги и Realtime, клиенты, заявки и обзор.
 
 ## Локальный запуск
 
@@ -13,7 +13,7 @@ npm ci
 npm run dev
 ```
 
-Откройте [AquaPrema CRM](http://127.0.0.1:5173). Остановить Vite можно сочетанием Ctrl+C. Экран запускается с одним Node.js и установленными зависимостями. Файл `.env` и работающий Supabase для него не требуются.
+Откройте [AquaPrema CRM](http://127.0.0.1:5173). Остановить Vite можно сочетанием Ctrl+C. Без настроек отображается инструкция подключения. Для рабочей CRM нужны локальный Supabase, пользователь Auth с профилем сотрудника и две публичные переменные в `apps/web/.env.local`. Подробный порядок: [Frontend](docs/development/frontend.md).
 
 В Windows PowerShell, если запуск `npm.ps1` запрещён, используйте `npm.cmd` и `npx.cmd` вместо `npm` и `npx`.
 
@@ -23,14 +23,14 @@ npm run dev
 | --- | --- |
 | `npm run typecheck` | Типы приложения, теста и конфигурации Vite |
 | `npm run lint` | Правила ESLint, включая React Hooks |
-| `npm test` | Рендер стартового экрана и пустого списка обращений |
+| `npm test` | Auth, маршруты, диалоги, отправка, заявки, Realtime, reconnect и защита локальной конфигурации |
 | `npm run test:infra` | Защиту infra-команд на имитации Docker без изменения контейнеров |
 | `npm run test:db` | Миграции, seed, pgTAP и воспроизводимость на двух новых изолированных локальных БД |
 | `npm run backend:check` | Типы серверного кода Deno |
 | `npm run backend:lint`, `npm run backend:fmt` | Lint и проверку форматирования Backend |
 | `npm run backend:test` | Unit-тесты бизнес-правил и HTTP-адаптера |
-| `npm run backend:test:integration` | PostgreSQL, create-lead, telegram-webhook и send-message с синтетическим транспортом |
-| `npm run check` | TypeScript, ESLint, smoke test и инфраструктурные тесты одним запуском |
+| `npm run backend:test:integration` | PostgreSQL, create-lead, change-lead-status, telegram-webhook и send-message с синтетическим транспортом |
+| `npm run check` | TypeScript, ESLint, frontend и инфраструктурные тесты, mock-тесты Telegram Live |
 | `npm run build` | TypeScript и сборку Vite в `apps/web/dist/` |
 
 ## Локальный Supabase
@@ -57,7 +57,7 @@ CLI скачает образы при первом запуске. Конфиг
 
 Команда старта использует CLI 3.4.0 и сеть `ap-crm-local` с публикацией портов на `127.0.0.1`. Для контейнеров, запущенных ранее с другими привязками, выполните остановку и повторный старт с сохранением томов.
 
-`.env.example` перечисляет имена переменных для будущих интеграций. Vite ищет свои переменные в каталоге `apps/web`. В переменные с префиксом `VITE_` помещайте только значения, которые можно раскрыть браузеру. Серверные токены храните в окружении серверных функций.
+`.env.example` перечисляет имена публичных frontend и серверных Telegram переменных. Vite ищет свои переменные в каталоге `apps/web`. В переменные с префиксом `VITE_` помещайте только публичные значения. Серверные токены храните в окружении серверных функций.
 
 ## Документация
 
@@ -70,6 +70,10 @@ CLI скачает образы при первом запуске. Конфиг
 - [Локальное развёртывание и C4 Deployment](docs/architecture/deployment-local.md)
 - [База данных и SQL-тесты](docs/development/database.md)
 - [Backend и локальная Edge Function](docs/development/backend.md)
+- [Frontend: запуск, вход, Realtime и команды](docs/development/frontend.md)
+- [C4 Component Frontend](docs/architecture/c3-frontend.md)
+- [ADR-009. Frontend, Auth и Realtime](docs/adr/009-frontend-auth-and-realtime.md)
+- [Self Review Sprint 05](docs/reviews/sprint-05-review.md)
 - [Telegram: тесты, состояния отправки и безопасное подключение бота](docs/development/telegram.md)
 - [Telegram Live: proxy, ngrok и практическая проверка](docs/development/telegram-live.md)
 - [ADR-008. Telegram и атомарные workflows](docs/adr/008-telegram-integration.md)

@@ -1,17 +1,20 @@
-# C4 Component — Backend Sprint 03
+# C4 Component — Backend
 
-Диаграмма раскрывает контейнер Edge Functions. Реализованы create-lead, telegram-webhook и send-message. Telegram проверен локально синтетически, реальный бот и AI не подключены.
+Диаграмма раскрывает контейнер Edge Functions до Sprint 05. Реализованы create-lead, change-lead-status, telegram-webhook и send-message. Live-тест Sprint 04.1 завершён, webhook отключён. В Sprint 05 используется только синтетический транспорт. AI не подключён.
 
 ```mermaid
 C4Component
     title AquaPrema CRM - Backend Components
     Container_Ext(caller, "Caller", "HTTP client", "Verified employee request")
     Container_Ext(auth, "Supabase Auth", "GoTrue", "Validates user JWT")
-    Container_Ext(telegram, "Telegram", "Bot API", "Real bot verification deferred")
+    Container_Ext(telegram, "Telegram", "Bot API", "Sprint 04.1 live test complete, webhook disabled")
     ContainerDb_Ext(db, "PostgreSQL", "Supabase Data API", "Sprint 02 schema and RLS")
     Container_Boundary(edge, "Edge Functions / Deno") {
         Component(root, "create-lead/index.ts", "Composition root", "Builds clients, repositories and handler")
         Component(http, "HTTP adapter", "adapters/create-lead-http.ts", "Input mapping and safe responses")
+        Component(statusRoot, "change-lead-status/index.ts", "Composition root", "Verified Auth user, database role and DI")
+        Component(statusHttp, "Lead status HTTP", "adapters/change-lead-status-http.ts", "Strict status/date input and safe responses")
+        Component(cors, "Browser CORS", "adapters/browser-cors.ts", "Local origins and OPTIONS for staff endpoints")
         Component(app, "Crm Use Cases", "application/crm.ts", "Customer, conversation, message and lead scenarios")
         Component(domain, "Domain", "domain", "Models, errors and business rules")
         Component(ports, "Repository contracts", "application/ports.ts", "Interfaces, Clock and IdGenerator")
@@ -28,6 +31,12 @@ C4Component
     Rel(root, http, "Injects authentication and use case")
     Rel(root, auth, "getUser validates JWT", "Local Auth API")
     Rel(root, repo, "Reads profile for verified user")
+    Rel(caller, cors, "Browser staff command", "Origin and JWT")
+    Rel(cors, statusHttp, "Passes allowed request")
+    Rel(statusRoot, statusHttp, "Injects authentication and use case")
+    Rel(statusRoot, auth, "getUser validates JWT")
+    Rel(statusRoot, repo, "Reads verified staff profile")
+    Rel(statusHttp, app, "Calls changeLeadStatus with verified actor")
     Rel(http, app, "Passes validated command and actor")
     Rel(app, domain, "Applies business rules")
     Rel(app, ports, "Depends on interfaces")

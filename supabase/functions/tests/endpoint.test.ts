@@ -66,6 +66,44 @@ Deno.test({
         assert.equal(body.data.status, "NEW");
         assert.equal(body.data.source, "CRM");
         assert.ok(!JSON.stringify(body).includes(key));
+        const change = (input: unknown, token = tokens[role]): Promise<Response> =>
+          fetch(url + "/functions/v1/change-lead-status", {
+            method: "POST",
+            headers: {
+              apikey: anon,
+              Authorization: "Bearer " + token,
+              "Content-Type": "application/json",
+              Origin: "http://127.0.0.1:5173",
+            },
+            body: JSON.stringify(input),
+          });
+        const leadId = body.data.id;
+        for (
+          const [status, expected] of [["COMPLETED", 409], ["QUALIFICATION", 200], [
+            "NEGOTIATION",
+            200,
+          ], ["SCHEDULED", 400]] as const
+        ) {
+          const result = await change({ leadId, status });
+          assert.equal(result.status, expected, await result.text());
+          // Local Kong sets '*' on the wire; the adapter separately rejects unknown origins.
+          assert.ok(
+            ["*", "http://127.0.0.1:5173"].includes(
+              result.headers.get("Access-Control-Allow-Origin")!,
+            ),
+          );
+        }
+        for (const token of [tokens.NONE, "invalid-token"]) {
+          const result = await change({ leadId, status: "QUALIFICATION", role: "ADMIN" }, token);
+          assert.equal(result.status, token === tokens.NONE ? 403 : 401);
+          await result.text();
+        }
+        const scheduled = await change({
+          leadId,
+          status: "SCHEDULED",
+          scheduledAt: "2026-12-01T09:00:00Z",
+        });
+        assert.equal(scheduled.status, 200, await scheduled.text());
       }
       for (
         const [token, expected] of [

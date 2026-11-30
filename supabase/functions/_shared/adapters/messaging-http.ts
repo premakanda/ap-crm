@@ -39,7 +39,10 @@ function endpoint(action: (request: Request) => Promise<unknown>, log: Log) {
     }
   };
 }
-async function jsonObject(request: Request, maxBytes: number): Promise<Record<string, unknown>> {
+export async function jsonObject(
+  request: Request,
+  maxBytes: number,
+): Promise<Record<string, unknown>> {
   if (
     request.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase() !== "application/json"
   ) throw new BackendError("VALIDATION", "JSON body is required");

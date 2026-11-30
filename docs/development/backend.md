@@ -60,6 +60,8 @@ getUser проверяет токен запросом к Auth. Использу
 
 ## Сценарии и конкуренция
 
+Sprint 05 добавляет защищённый POST `change-lead-status` и локальный CORS для трёх staff endpoints. Порядок запуска с обязательной сетью ap-crm-local и контракт команды описаны в [инструкции Frontend](frontend.md). Матрица переходов и проверка дат остаются в существующем Crm Use Case.
+
 Crm предоставляет createCustomer, findCustomer/findCustomerByChannel, createConversation, findConversation/findConversationByChannel, saveMessage, createLead, changeLeadStatus, closeConversation и reopenConversation. Первые операции предназначены для доверенных внутренних адаптеров. Sprint 04 добавил telegram-webhook и send-message через отдельные Messaging use cases и контракты. Контракты, проверка доступа, синтетическое окружение для запуска всех функций и правила PENDING описаны в [Telegram](telegram.md). create-lead сохраняет прежнюю авторизацию.
 
 Переходы Lead соответствуют принятой матрице. SCHEDULED требует scheduledAt, COMPLETED — completedAt. Закрытие выставляет closedAt, повторное открытие очищает его. Повтор close/open безопасен для уже целевого состояния.
