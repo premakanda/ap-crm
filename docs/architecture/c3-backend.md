@@ -1,6 +1,6 @@
 # C4 Component — Backend
 
-Диаграмма раскрывает контейнер Edge Functions до Sprint 10. ai-assistant использует один ограниченный Mock Agent. Внешний AI не подключён; live webhook отключён.
+Диаграмма раскрывает контейнер Edge Functions до Sprint 11. ai-assistant использует один ограниченный Mock Agent. Security composition добавляет общие квоты, точный CORS и безопасные логи. Внешний AI не подключён; production не опубликован, live webhook отключён.
 
 ```mermaid
 C4Component
@@ -14,7 +14,8 @@ C4Component
         Component(http, "HTTP adapter", "adapters/create-lead-http.ts", "Input mapping and safe responses")
         Component(statusRoot, "change-lead-status/index.ts", "Composition root", "Verified Auth user, database role and DI")
         Component(statusHttp, "Lead status HTTP", "adapters/change-lead-status-http.ts", "Strict status/date input and safe responses")
-        Component(cors, "Browser CORS", "adapters/browser-cors.ts", "Local origins and OPTIONS for staff endpoints")
+        Component(cors, "Browser CORS", "adapters/browser-cors.ts", "Exact environment origins and OPTIONS")
+        Component(security, "Security runtime", "Infrastructure and HTTP adapters", "Global and staff/sender quotas, safe error logging")
         Component(app, "Crm Use Cases", "application/crm.ts", "Customer, conversation, message and lead scenarios")
         Component(domain, "Domain", "domain", "Models, errors and business rules")
         Component(ports, "Repository contracts", "application/ports.ts", "Interfaces, Clock and IdGenerator")
@@ -40,6 +41,8 @@ C4Component
     Rel(root, auth, "getUser validates JWT", "Local Auth API")
     Rel(root, repo, "Reads profile for verified user")
     Rel(caller, cors, "Browser staff command", "Origin and JWT")
+    Rel(cors, security, "HTTP safety wrapper, quotas only after verified authentication")
+    Rel(security, db, "Atomic server-only consume_request_limit", "RPC, SHA-256 subject")
     Rel(cors, statusHttp, "Passes allowed request")
     Rel(statusRoot, statusHttp, "Injects authentication and use case")
     Rel(statusRoot, auth, "getUser validates JWT")

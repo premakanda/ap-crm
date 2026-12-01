@@ -67,6 +67,8 @@ export function changeLeadStatusHandler(dependencies: {
         UNAUTHORIZED: 401,
         FORBIDDEN: 403,
         INTERNAL: 500,
+        RATE_LIMITED: 429,
+        UNAVAILABLE: 503,
       }[known.code];
       dependencies.log({ requestId, code: known.code, status });
       return Response.json({ error: { code: known.code, message: known.message, requestId } }, {

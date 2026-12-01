@@ -37,7 +37,9 @@ AquaPrema CRM — внутренняя CRM сантехнической комп
 | Sprint 09 | Принят владельцем: server-only RPC, pgvector Top-3 → Prompt → Mock → фактические sources; fallback без знаний; 3 серверных + 2 UI сценария и typecheck прошли |
 | Git Sprint 09 | Сохранён/отправлен в 95bba0e |
 | Sprint 10 | Принят владельцем с разрешением commit/push: один Mock Agent, searchKnowledge/suggestLead, максимум два валидированных вызова; 3 новых серверных и 1 UI-тест, оба typecheck прошли |
-| Текущий этап | Разрешена фиксация Sprint 10 в main; итоговый hash/push сверять с Git |
+| Git Sprint 10 | Сохранён/отправлен в f5e5d1f; Sprint 10 явно APPROVED владельцем перед Sprint 11 |
+| Sprint 11 | Принят владельцем, IR-1101 подтверждён: production preparation, CI, CSP/CORS, PostgreSQL quotas и safe logs. Базовые 7 новых тестов/build и 4 точечных IR-1101 теста/typecheck прошли |
+| Текущий этап | Владелец разрешил commit/push Sprint 11 и затем реализацию Sprint 12 Website Integration, без публикации и фиксации Sprint 12 |
 | Будущие этапы | Реальные AI API, Instagram, production и сайт не подключены. Sprint 11 — только по отдельному заданию |
 
 Результаты ранее выполненных проверок: Sprint 05 — frontend 18, infra 7, Telegram Live mocks 14, Backend unit 18, integration 4; SQL 167 assertions на каждой из двух изолированных БД. Final Fixes — 16 точечных регрессий и frontend typecheck, плюс 6 выбранных существующих сценариев. Это исторические результаты, а не новый прогон Sprint 06. Подробности — [Sprint 05](reviews/sprint-05-review.md).
@@ -171,6 +173,10 @@ Sprint 09 расширил существующий SuggestReply: последн
 Definition of Done: требования реализованы, обязательные проверки пройдены, документация актуальна, независимое ревью проведено, обязательные замечания устранены, владелец принял спринт. Фиксация принятого результата в Git — отдельный завершающий шаг перед следующим спринтом.
 
 ## 10. Точка продолжения
+
+Sprint 11 принят владельцем с разрешением commit/push перед Sprint 12. Подготовлены production env, один CI workflow без deploy, точный CSP/CORS, миграция 007 с общим server-only счётчиком PostgreSQL и безопасные логи. IR-1101 подтверждён: рабочие квоты только после JWT/профиля/роли или webhook secret. Базовый прогон — 7 новых тестов и одна production-сборка; исправление — 4 точечных security-теста и Deno typecheck. Повторных build/полных наборов не было. Deployment Guide, ADR-014 и Self Review находятся в репозитории. Production не опубликован; реальные gateway/логи/backup restore и внешний AI остаются отдельными launch gates. Итоговый commit/push Sprint 11 сверить по Git.
+
+Следующая разрешённая задача — Sprint 12 Website Integration Minimal MVP: публичная запись через версионированный API, без чтения CRM, изменения сайта, deployment и commit/push результата Sprint 12. Sprint 13 не начинать. Исторические результаты Sprint 10 ниже сохранены.
 
 Sprint 09 сохранён в main/origin main (95bba0e). Sprint 10 принят владельцем с явным поручением commit/push после Self Review. Один AIAgent использует прежний AIProvider и прежний ai-assistant endpoint. Разрешены только searchKnowledge и suggestLead: строгая проверка всего плана до выполнения, максимум два вызова, каждый инструмент один раз, без повторного планирования. Черновик содержит только description/priority, открывается в прежней LeadForm; клиент берётся из диалога. Только сотрудник сохраняет заявку и отправляет сообщение. Новых таблиц, функций, зависимостей и внешних API нет.
 

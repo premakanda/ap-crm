@@ -4,6 +4,8 @@ export type ErrorCode =
   | "CONFLICT"
   | "UNAUTHORIZED"
   | "FORBIDDEN"
+  | "RATE_LIMITED"
+  | "UNAVAILABLE"
   | "INTERNAL";
 
 export class BackendError extends Error {

@@ -4,10 +4,19 @@ const origins = new Set([
   "http://127.0.0.1:4173",
   "http://localhost:4173",
 ]);
-export function browserCors(handler: (request: Request) => Promise<Response>) {
+export function browserCors(
+  handler: (request: Request) => Promise<Response>,
+  allowedOrigins?: string[],
+) {
+  const allowed = allowedOrigins ? new Set(allowedOrigins) : origins;
   return async (request: Request): Promise<Response> => {
     const origin = request.headers.get("Origin");
-    if (origin && !origins.has(origin)) return new Response(null, { status: 403 });
+    if (origin && !allowed.has(origin)) {
+      return new Response(null, {
+        status: 403,
+        headers: { Vary: "Origin", "Cache-Control": "no-store" },
+      });
+    }
     const headers = new Headers({ Vary: "Origin" });
     if (origin) {
       headers.set("Access-Control-Allow-Origin", origin);

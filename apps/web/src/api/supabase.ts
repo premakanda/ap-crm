@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import { AccessError } from '../core/model'
+import { frontendEnvironment } from '../core/environment'
 import type { CrmApi, Profile, Snapshot, User } from '../core/model'
 
 export function apiFailure(
@@ -27,24 +28,8 @@ export function configuredApi(): CrmApi | null {
   const url = import.meta.env.VITE_SUPABASE_URL
   const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
   if (!url || !key) return null
-  const target = new URL(url)
-  // Sprint 05 runs locally only. Reject accidentally configured cloud/service credentials.
-  if (
-    target.protocol !== 'http:' || !['127.0.0.1', 'localhost'].includes(target.hostname) ||
-    target.port !== '54321'
-  ) throw new Error('Разрешён только локальный Supabase на порту 54321.')
-  if (key.startsWith('sb_secret_')) throw new Error('Серверный ключ запрещён в браузере.')
-  if (key.startsWith('eyJ')) {
-    try {
-      if (
-        JSON.parse(atob(key.split('.')[1].replaceAll('-', '+').replaceAll('_', '/'))).role !==
-          'anon'
-      ) throw new Error()
-    } catch {
-      throw new Error('Используйте только публичный anon/publishable ключ.')
-    }
-  }
-  return supabaseApi(url, key)
+  const origin = frontendEnvironment(import.meta.env.VITE_APP_ENV || 'development', url, key)
+  return supabaseApi(origin, key)
 }
 export function supabaseApi(url: string, key: string): CrmApi {
   const client = createClient(url, key, {
@@ -81,6 +66,12 @@ export function supabaseApi(url: string, key: string): CrmApi {
       const code = result?.error?.code
       if (response.status === 401) throw new AccessError('unauthorized')
       if (response.status === 403) throw new AccessError('forbidden')
+      if (response.status === 429) {
+        throw new Error('Слишком много запросов. Подождите минуту перед новой попыткой.')
+      }
+      if (response.status === 503) {
+        throw new Error('Сервис временно недоступен. Проверьте состояние операции перед повтором.')
+      }
       if (code === 'CONFLICT') {
         throw new Error('Запись изменилась или переход недоступен. Обновите данные.')
       }

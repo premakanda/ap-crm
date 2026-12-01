@@ -1,4 +1,24 @@
-# Security Review — Sprint 06
+# Security Review
+
+## Дополнение Sprint 11 — 01.12.2026
+
+IR-1101 исправлен: рабочая global квота больше не списывается внешним HTTP wrapper до авторизации. Staff JWT/профиль/роль и webhook secret проверяются до счётчиков; callback afterAuthentication расположен после проверки секрета и до чтения JSON. Лимиты/RPC и fail-closed сохранены. Новый выборочный прогон: 4/4 изменённых/регрессионных security-теста и typecheck затронутых entrypoints прошли. Неавторизованные 132 staff и 245 webhook запросов не вызвали списания; последующие корректные запросы разрешены. Базовые результаты ниже исторические, полный повтор не выполнялся.
+
+Подготовлены и локально проверены изменения, закрывающие прикладную часть отложенных вопросов Sprint 06:
+
+| Вопрос | Текущее состояние |
+| --- | --- |
+| Production CORS | PASS новых unit-сценариев: точный HTTPS allowlist из server env; неизвестный Origin не вызывает handler, wildcard/HTTP/path/localhost в production отвергаются при старте |
+| CSP/headers | PASS точечных конфигурационных проверок и production build: точные HTTPS/WSS назначения в CSP meta, без unsafe-inline/eval; framing/nosniff/referrer/permissions/HSTS headers подготовлены в vercel.json. Проверка на публичном хосте NOT RUN |
+| Общая квота Edge | PASS новых unit и локальной integration: PostgreSQL UPSERT, несколько workers используют один счётчик, 8 конкурентных вызовов при лимите 3 дают 3 разрешения/5 отказов. Проверены rollover, invalid args и запрет RPC/таблицы anon/authenticated. HTTP 429/Retry-After и fail-closed 503 проверены точечно |
+| Логи | PASS нового unit: allowlist requestId/code/status отбрасывает extra fields и не отражает исключения. Все пять composition roots используют безопасный logger/guard |
+| Локальный smoke | PASS: вход синтетического сотрудника → profiles/роль → синтетический диалог → ai-assistant HTTP 200; без JWT — 401. Локальная БД не сбрасывалась |
+
+Production **не опубликован**. Платформенные Auth/gateway logs, фактический retention/redaction, реальные gateway CORS/HTTP headers и ingress/DoS limits остаются внешними launch gates: в репозитории их нельзя считать проверенными на ещё не выбранном облачном проекте. Ограничение fixed window допускает граничный burst и не защищает сеть от DDoS. AI_PROVIDER по умолчанию mock, external режим запрещён до отдельного адаптера/согласования/проверки обезличивания. Backup/restore процедура описана, практическое восстановление в production NOT RUN.
+
+Команды, первоначальные ошибки тестовой подготовки и результаты — [Self Review Sprint 11](../reviews/sprint-11-review.md); выпуск и операционные действия — [Deployment Guide](../development/deployment.md). Новые зависимости, реальные данные/AI, Telegram/ngrok и deployment не использовались. Исторические результаты ниже не выдаются за текущий прогон.
+
+## Исторический отчёт Sprint 06
 
 Дата: 01.12.2026. Scope: локальная CRM, main `3037914e36d59150805b03c71397e3424fcc629d`. Sprint 05 — APPROVED владельцем. Перед работой `git fetch origin main` подтвердил 0/0 расхождений, дерево было чистым. Sprint 06 ожидает независимой приёмки.
 

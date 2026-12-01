@@ -84,6 +84,8 @@ Integration test создаёт одну временную БД, применя
 
 ## Документация
 
+Sprint 11 готовит production без публикации: [Deployment Guide](docs/development/deployment.md), [ADR-014](docs/adr/014-production-preparation.md), [Self Review](docs/reviews/sprint-11-review.md). Build теперь требует явные production VITE_* настройки; локальный `npm run dev` сохраняет Development. Добавлены точный CORS, CSP/HTTP headers, общие PostgreSQL квоты и безопасные логи. Перед обновлением локальных Edge примените только новую миграцию: `npx supabase@3.4.0 migration up --local`, без reset. По умолчанию AI остаётся Mock, внешний режим запрещён. CI проверяет typecheck/build с фиктивным публичным адресом и ничего не разворачивает.
+
 Sprint 10 добавляет одного Mock Agent внутри прежнего AI-помощника: `searchKnowledge` и `suggestLead`, максимум два проверенных вызова за запрос. Для демонстрации черновика используйте синтетическое входящее сообщение со словом «заявка», затем «AI-помощник» → «Открыть черновик заявки». Проверьте поля в прежней форме и сохраните вручную. Агент не записывает CRM, не назначает цены и не отправляет сообщения. [ADR-013](docs/adr/013-bounded-mock-agent.md), [Self Review Sprint 10](docs/reviews/sprint-10-review.md).
 
 Только новые сценарии Sprint 10: `npm exec --workspace @aquaprema/web -- vitest run src/ui/ai-agent.test.tsx`; из `supabase/functions` — `../../.tools/deno/deno.exe test tests/ai-agent.test.ts`. Typecheck: `npm run typecheck` и из той же серверной папки `../../.tools/deno/deno.exe check ai-assistant/index.ts tests/ai-agent.test.ts tests/rag-integration.test.ts`. DENO_DIR — корневая `.deno-cache`. Старый RAG fallback теперь допускает планирование инструментов, но при отсутствии знаний по-прежнему не генерирует ответ.

@@ -4,8 +4,10 @@ import { BackendError } from "../domain/errors.ts";
 import { SupabaseMessagingStore } from "./supabase-messaging.ts";
 import { SupabaseRepositories } from "./supabase-repositories.ts";
 import { TelegramAdapter } from "./telegram-adapter.ts";
+import { securityRuntime } from "./security-runtime.ts";
 
-export function messagingRuntime() {
+export function messagingRuntime(endpoint: "send-message" | "telegram-webhook") {
+  const security = securityRuntime(endpoint);
   const required = (name: string) => {
     const value = Deno.env.get(name);
     if (!value) throw new Error("Messaging environment is incomplete");
@@ -22,6 +24,7 @@ export function messagingRuntime() {
     required("TELEGRAM_INTEGRATION_KEY"),
   );
   return {
+    security,
     messaging,
     secret: required("TELEGRAM_WEBHOOK_SECRET"),
     authenticate: async (token: string) => {
@@ -29,9 +32,8 @@ export function messagingRuntime() {
       if (error || !data.user) throw new BackendError("UNAUTHORIZED", "Authentication is required");
       const actor = await staff.findById(data.user.id);
       if (!actor) throw new BackendError("FORBIDDEN", "Staff access is required");
-      return actor;
+      return security.actor(actor);
     },
-    log: (event: { requestId: string; code: string; status: number }) =>
-      console.warn(JSON.stringify(event)),
+    log: security.log,
   };
 }

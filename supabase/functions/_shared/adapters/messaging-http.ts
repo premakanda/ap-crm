@@ -10,6 +10,8 @@ const statuses = {
   UNAUTHORIZED: 401,
   FORBIDDEN: 403,
   INTERNAL: 500,
+  RATE_LIMITED: 429,
+  UNAVAILABLE: 503,
 };
 function endpoint(action: (request: Request) => Promise<unknown>, log: Log) {
   return async (request: Request) => {
@@ -110,6 +112,7 @@ export function parseTelegramText(update: Record<string, unknown>): IncomingText
 }
 export function telegramWebhookHandler(dependencies: {
   secret: string;
+  afterAuthentication?(): Promise<void>;
   receive(input: IncomingText): Promise<{ duplicate: boolean }>;
   log: Log;
 }) {
@@ -127,6 +130,7 @@ export function telegramWebhookHandler(dependencies: {
     let difference = 0;
     for (let i = 0; i < actual.length; i++) difference |= actual[i] ^ expected[i];
     if (difference) throw new BackendError("UNAUTHORIZED", "Invalid webhook credentials");
+    await dependencies.afterAuthentication?.();
     const input = parseTelegramText(await jsonObject(request, 65536));
     if (!input) return { accepted: true, ignored: true };
     const result = await dependencies.receive(input);

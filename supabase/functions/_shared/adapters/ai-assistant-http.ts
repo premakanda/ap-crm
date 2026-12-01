@@ -41,6 +41,8 @@ export function aiAssistantHandler(dependencies: {
         NOT_FOUND: 404,
         CONFLICT: 409,
         INTERNAL: 500,
+        RATE_LIMITED: 429,
+        UNAVAILABLE: 503,
       }[known.code];
       dependencies.log({ requestId, code: known.code, status });
       return Response.json({ error: { code: known.code, message: known.message, requestId } }, {

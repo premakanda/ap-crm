@@ -4,6 +4,7 @@ import { createLeadHandler } from "../_shared/adapters/create-lead-http.ts";
 import { BackendError } from "../_shared/domain/errors.ts";
 import { SupabaseRepositories } from "../_shared/infrastructure/supabase-repositories.ts";
 import { browserCors } from "../_shared/adapters/browser-cors.ts";
+import { corsOrigins, securityRuntime } from "../_shared/infrastructure/security-runtime.ts";
 
 const url = Deno.env.get("SUPABASE_URL");
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
@@ -17,14 +18,18 @@ const crm = new Crm(repositories, { now: () => new Date().toISOString() }, {
   next: () => crypto.randomUUID(),
 });
 
-Deno.serve(browserCors(createLeadHandler({
-  authenticate: async (token) => {
-    const { data, error } = await auth.auth.getUser(token);
-    if (error || !data.user) throw new BackendError("UNAUTHORIZED", "Authentication is required");
-    const actor = await repositories.findById(data.user.id);
-    if (!actor) throw new BackendError("FORBIDDEN", "Staff access is required");
-    return actor;
-  },
-  createLead: (actor, input) => crm.createLead(actor, input),
-  log: (event) => console.warn(JSON.stringify(event)),
-})));
+const security = securityRuntime("create-lead");
+Deno.serve(browserCors(
+  security.protect(createLeadHandler({
+    authenticate: async (token) => {
+      const { data, error } = await auth.auth.getUser(token);
+      if (error || !data.user) throw new BackendError("UNAUTHORIZED", "Authentication is required");
+      const actor = await repositories.findById(data.user.id);
+      if (!actor) throw new BackendError("FORBIDDEN", "Staff access is required");
+      return security.actor(actor);
+    },
+    createLead: (actor, input) => crm.createLead(actor, input),
+    log: security.log,
+  })),
+  corsOrigins(),
+));

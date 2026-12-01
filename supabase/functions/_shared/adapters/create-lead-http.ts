@@ -17,6 +17,8 @@ const statusCodes = {
   UNAUTHORIZED: 401,
   FORBIDDEN: 403,
   INTERNAL: 500,
+  RATE_LIMITED: 429,
+  UNAVAILABLE: 503,
 };
 
 export function createLeadHandler(dependencies: LeadEndpoint) {
