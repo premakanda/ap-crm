@@ -151,7 +151,7 @@ function Login({ controller, error }: { controller: CrmController; error: string
     setBusy(true)
     setFailure('')
     try {
-      await controller.api.signIn(String(form.get('email')).trim(), String(form.get('password')))
+      await controller.signIn(String(form.get('email')).trim(), String(form.get('password')))
     } catch (reason) {
       setFailure(errorText(reason))
     } finally {
@@ -596,17 +596,19 @@ function Composer(
   const [content, setContent] = useState('')
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState(initial.error)
+  const sending = useRef(false)
   const [resultStatus, setResultStatus] = useState<Message['delivery_status']>(null)
   const known = pending
     ? state.data.messages.find((row) => row.id === pending.requestId)?.delivery_status
     : null
-  const status = resultStatus || known
+  const status = known ?? resultStatus
   const unresolved = Boolean(pending && status !== 'SENT' && status !== 'FAILED')
   const available = conversation.channel === 'TELEGRAM' &&
     /^[1-9][0-9]*$/.test(conversation.external_chat_id || '') && conversation.status !== 'CLOSED'
   const send = async (event: FormEvent) => {
     event.preventDefault()
-    if (busy || unresolved || !content.trim()) return
+    if (sending.current || busy || unresolved || !content.trim()) return
+    sending.current = true
     setBusy(true)
     setFailure('')
     try {
@@ -614,7 +616,7 @@ function Composer(
       const attempt = reservePending(localStorage, key)
       setPending(attempt)
       setResultStatus(null)
-      const reply = await controller.api.send({
+      const reply = await controller.send({
         requestId: attempt.requestId,
         conversationId: conversation.id,
         content,
@@ -628,6 +630,7 @@ function Composer(
     } catch (error) {
       setFailure(errorText(error))
     } finally {
+      sending.current = false
       setBusy(false)
     }
   }
@@ -678,7 +681,9 @@ function Composer(
                     <button
                       type='button'
                       className={styles.secondary}
+                      disabled={busy}
                       onClick={() => {
+                        if (sending.current) return
                         try {
                           localStorage.removeItem(key)
                           setPending(null)
@@ -815,7 +820,7 @@ function LeadForm(
     setBusy(true)
     setFailure('')
     try {
-      await controller.api.createLead({
+      await controller.createLead({
         customerId: String(form.get('customer')),
         description: String(form.get('description')),
         priority: String(form.get('priority')) as Lead['priority'],
@@ -959,7 +964,7 @@ function LeadDetails({ controller, lead }: { controller: CrmController; lead: Le
     setSuccess('')
     try {
       const value = String(form.get('date') || '')
-      await controller.api.changeLead({
+      await controller.changeLead({
         leadId: lead.id,
         status: target,
         ...(target === 'SCHEDULED'

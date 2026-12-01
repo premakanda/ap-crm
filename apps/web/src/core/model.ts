@@ -1,4 +1,12 @@
 export type Role = 'ADMIN' | 'MANAGER'
+export class AccessError extends Error {
+  constructor(readonly kind: 'unauthorized' | 'forbidden') {
+    super(
+      kind === 'unauthorized' ? 'Сессия завершена. Войдите снова.' : 'Доступ сотрудника отозван.',
+    )
+    this.name = 'AccessError'
+  }
+}
 export type LeadStatus =
   | 'NEW'
   | 'QUALIFICATION'

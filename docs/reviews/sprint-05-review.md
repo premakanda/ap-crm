@@ -2,6 +2,29 @@
 
 Дата: 2026-11-30. Ветка: main. Статус: реализация и Self Review завершены, независимая приёмка ожидается.
 
+## Final Fixes — IR-501–IR-503, 2026-12-01
+
+Исправления подготовлены к повторной приёмке. Основа — commit `66b5a1e` в main; текущие изменения не закоммичены. Sprint 06 не начат, project-context до приёмки не изменён. Результаты основного Self Review ниже относятся к прежним запускам, а не к текущему повторному прогону.
+
+| Замечание | Статус Self Review | Исправление и файлы |
+| --- | --- | --- |
+| IR-501 | PASS | core/controller.ts: единая версия операций и lifecycle; устаревшие resolve/reject session/retry не меняют новую сессию, logout блокирует восстановление старыми событиями, повторный вход во время logout отклоняется. Login вызывает controller.signIn. api/supabase.ts отбрасывает вытесненные отложенные onAuth callbacks и callbacks после unsubscribe. |
+| IR-502 | PASS | core/model.ts: типизированный AccessError без SDK. Adapter отличает 401/403, JWT/session errors и SQL permission errors от сетевой недоступности. Controller очищает user/profile/data, loaded/syncing и Realtime при недействительной сессии, утрате профиля/роли или отказе защищённой команды; устаревшие подписки не восстанавливают состояние. Сетевая ошибка обновления сохраняет рабочие данные с предупреждением. Все три команды UI проходят через Controller, включая createLead/changeLead. |
+| IR-503 | PASS | ui/CRM.tsx: известный статус сообщения из БД имеет приоритет над локальным HTTP-результатом; поздний HTTP PENDING не маскирует SENT/FAILED из Realtime. Пока send активен, ручная разблокировка disabled и дополнительно защищена синхронным ref; повторный submit блокируется. |
+
+Новые точечные регрессии: core/session-regression.test.ts, api/auth-regression.test.ts, ui/composer-regression.test.tsx. Все пути указаны относительно apps/web/src.
+
+Проверки текущего завершения (2026-12-01):
+
+- `npm.cmd run typecheck` — **exit 0**.
+- `npm.cmd exec --workspace @aquaprema/web -- vitest run src/core/session-regression.test.ts src/api/auth-regression.test.ts src/ui/composer-regression.test.tsx` — **exit 0, 16/16**. Проверены гонки session/onAuth, resolve/reject retry после logout, порядок retry, logout/login, lifecycle cleanup, очистка доступа/подписок, сеть против Auth, отложенная ошибка старой команды, приоритет DB SENT/FAILED и запрет разблокировки/повторного submit в активной отправке.
+- В предыдущем рабочем проходе этих исправлений (2026-11-30) выборочно выполнены существующие сценарии: `npm.cmd exec --workspace @aquaprema/web -- vitest run src/App.test.tsx src/core/controller.test.ts -t 'protects all routes|denies users|blocks automatic|revoked profile|late snapshot|event arrives while'` — **exit 0, 6 passed, 9 skipped**. Они не выдаются за новый запуск 1 декабря.
+- Промежуточная повторная команда ранее не выполнилась из-за лимита сервиса автоматического согласования; итоговые результаты выше получены фактическим новым запуском после возобновления.
+
+По прямому ограничению владельца **NOT RUN в этом исправлении**: полный npm run check, lint, backend tests, pgTAP, build, npm ci и browser E2E. SQL, Backend, зависимости и визуальное оформление не менялись. Проверка ZIP включает точный inventory исходников/untracked, исключение env/credentials/зависимостей/кешей, secret-pattern scan, чтение каждого entry и побайтовое сравнение с исходниками. Это упаковочная проверка, не повтор предыдущих тестовых наборов.
+
+Независимая приёмка этих исправлений ожидается. Commit/push и переход к следующему спринту не выполнялись.
+
 ## 1. Executive Summary
 
 Реализована локальная CRM с Auth, четырьмя разделами, чтением PostgreSQL через RLS, Realtime для диалогов/сообщений и защищёнными серверными командами. После входа сотрудник открывает «Диалоги» — выбор подтверждён владельцем. Существующие прямые ссылки на карточки сохраняются.
