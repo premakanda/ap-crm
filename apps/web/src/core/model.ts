@@ -71,6 +71,7 @@ export interface Reply {
   externalMessageId: string | null
 }
 export interface AISuggestion {
+  leadDraft?: { description: string; priority: Lead['priority'] }
   summary: string
   category: 'HEATING' | 'WATER_SUPPLY' | 'SEWERAGE' | 'PLUMBING_FIXTURES' | 'OTHER' | 'UNKNOWN'
   priority: 'NORMAL' | 'HIGH' | 'URGENT'

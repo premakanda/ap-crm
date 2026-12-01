@@ -84,6 +84,10 @@ Integration test создаёт одну временную БД, применя
 
 ## Документация
 
+Sprint 10 добавляет одного Mock Agent внутри прежнего AI-помощника: `searchKnowledge` и `suggestLead`, максимум два проверенных вызова за запрос. Для демонстрации черновика используйте синтетическое входящее сообщение со словом «заявка», затем «AI-помощник» → «Открыть черновик заявки». Проверьте поля в прежней форме и сохраните вручную. Агент не записывает CRM, не назначает цены и не отправляет сообщения. [ADR-013](docs/adr/013-bounded-mock-agent.md), [Self Review Sprint 10](docs/reviews/sprint-10-review.md).
+
+Только новые сценарии Sprint 10: `npm exec --workspace @aquaprema/web -- vitest run src/ui/ai-agent.test.tsx`; из `supabase/functions` — `../../.tools/deno/deno.exe test tests/ai-agent.test.ts`. Typecheck: `npm run typecheck` и из той же серверной папки `../../.tools/deno/deno.exe check ai-assistant/index.ts tests/ai-agent.test.ts tests/rag-integration.test.ts`. DENO_DIR — корневая `.deno-cache`. Старый RAG fallback теперь допускает планирование инструментов, но при отсутствии знаний по-прежнему не генерирует ответ.
+
 Sprint 09 расширяет тот же AI-помощник минимальным RAG: Mock-вектор запроса → server-only Supabase RPC → Top-3 → существующий Prompt/MockAIProvider. UI показывает фактические источники; при отсутствии подходящих фрагментов — уточнение без генерации фактов. Перенос/отправка по-прежнему ручные. Применены локальные миграции 005/006 и импортированы только 4 synthetic документа; повторный импорт безопасен. [ADR-012](docs/adr/012-minimal-mock-rag.md).
 
 Новая функция public.search_knowledge доступна только service_role, browser вызывает лишь прежний защищённый ai-assistant. Без нового endpoint/UI, внешних AI и дополнительных зависимостей. Порог cosine distance 0.55 — демонстрационный для Mock, не оценка качества. Точечные команды и результаты — [Sprint 09 Self Review](docs/reviews/sprint-09-review.md).

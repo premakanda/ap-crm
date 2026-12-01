@@ -1,6 +1,6 @@
 # C4 Component — Backend
 
-Диаграмма раскрывает контейнер Edge Functions до Sprint 09. Дополнительно к CRM/Telegram endpoints реализован ai-assistant с локальным MockProvider. Внешний AI не подключён; live webhook отключён.
+Диаграмма раскрывает контейнер Edge Functions до Sprint 10. ai-assistant использует один ограниченный Mock Agent. Внешний AI не подключён; live webhook отключён.
 
 ```mermaid
 C4Component
@@ -28,6 +28,7 @@ C4Component
         Component(tg, "TelegramAdapter", "Infrastructure / fetch", "Single sendMessage attempt with timeout")
         Component(aiHttp, "ai-assistant", "HTTP adapter / composition", "JWT, staff profile, CORS and conversationId")
         Component(aiCase, "SuggestReply", "Application", "One template, AIProvider/read ports and strict JSON validation")
+        Component(agent, "AIAgent", "Application", "Allowlist, validated plan, max two tools, draft only")
         Component(aiRead, "SupabaseAIReader", "Infrastructure", "Last ten messages, read only")
         Component(aiMock, "MockAIProvider", "Infrastructure", "Deterministic local JSON, no external network")
         Component(aiSearch, "SearchKnowledge", "Application", "Pinned Mock embeddings, cosine Top-3")
@@ -68,7 +69,9 @@ C4Component
     Rel(aiRead, aiCase, "Implements conversation reader port")
     Rel(aiMock, aiCase, "Implements AIProvider port")
     Rel(aiRead, db, "Reads bounded context", "PostgREST")
-    Rel(aiCase, aiSearch, "Retrieves context, filters distance, appends actual sources")
+    Rel(aiCase, agent, "Plans once, retrieves context and optional lead draft")
+    Rel(agent, aiMock, "AIProvider planning, no external API")
+    Rel(agent, aiSearch, "Read-only searchKnowledge, Top-3 and distance filter")
     Rel(aiEmbedding, aiSearch, "Implements embedding port")
     Rel(aiRpc, aiSearch, "Implements read-only search port")
     Rel(aiRpc, db, "Cosine Top-3 under service_role", "Supabase RPC")

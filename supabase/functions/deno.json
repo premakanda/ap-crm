@@ -6,7 +6,7 @@
     "check": "deno check ai-assistant/index.ts create-lead/index.ts change-lead-status/index.ts telegram-webhook/index.ts send-message/index.ts tests/*.test.ts",
     "lint": "deno lint _shared ai-assistant create-lead change-lead-status telegram-webhook send-message tests",
     "fmt": "deno fmt --check _shared ai-assistant create-lead change-lead-status telegram-webhook send-message tests deno.json",
-    "test": "deno test tests/ai-unit.test.ts tests/unit.test.ts tests/messaging-unit.test.ts tests/browser-unit.test.ts",
+    "test": "deno test tests/ai-agent.test.ts tests/ai-unit.test.ts tests/unit.test.ts tests/messaging-unit.test.ts tests/browser-unit.test.ts",
     "test:integration": "deno test --allow-env --allow-net tests/integration.test.ts tests/endpoint.test.ts tests/telegram-integration.test.ts"
   }
 }

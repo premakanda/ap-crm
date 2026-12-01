@@ -247,10 +247,19 @@ function Login({ controller, error }: { controller: CrmController; error: string
     </main>
   )
 }
+type OpenLeadDraft = (draft: NonNullable<AISuggestion['leadDraft']>, customerId: string) => void
 function Workspace({ controller, state }: { controller: CrmController; state: CrmState }) {
   const hash = useSyncExternalStore(subscribeRoute, () => window.location.hash)
   const route = parseRoute(hash)
   const [creating, setCreating] = useState(false)
+  const [leadDraft, setLeadDraft] = useState<
+    { draft: NonNullable<AISuggestion['leadDraft']>; customerId: string } | null
+  >(null)
+  const openLeadDraft: OpenLeadDraft = (draft, customerId) => {
+    if (creating) return
+    setLeadDraft({ draft, customerId })
+    setCreating(true)
+  }
   const data = state.data
   const selectedCustomer = route.page === 'customers'
     ? route.id
@@ -327,7 +336,10 @@ function Workspace({ controller, state }: { controller: CrmController; state: Cr
               </button>
               <button
                 disabled={!data.customers.length}
-                onClick={() => setCreating((value) => !value)}
+                onClick={() => {
+                  setLeadDraft(null)
+                  setCreating((value) => !value)
+                }}
               >
                 {creating ? 'Закрыть форму' : 'Создать заявку'}
               </button>
@@ -339,7 +351,8 @@ function Workspace({ controller, state }: { controller: CrmController; state: Cr
               key={selectedCustomer}
               controller={controller}
               data={data}
-              customerId={selectedCustomer}
+              customerId={leadDraft?.customerId || selectedCustomer}
+              draft={leadDraft?.draft}
               onDone={() => setCreating(false)}
             />
           )}
@@ -354,7 +367,14 @@ function Workspace({ controller, state }: { controller: CrmController; state: Cr
               </div>
             )
             : route.page === 'dialogs'
-            ? <Dialogs controller={controller} state={state} route={route} />
+            ? (
+              <Dialogs
+                controller={controller}
+                state={state}
+                route={route}
+                onLeadDraft={creating ? undefined : openLeadDraft}
+              />
+            )
             : route.page === 'customers'
             ? <Customers data={data} route={route} />
             : route.page === 'leads'
@@ -437,7 +457,12 @@ function Dashboard({ data }: { data: Snapshot }) {
   )
 }
 function Dialogs(
-  { controller, state, route }: { controller: CrmController; state: CrmState; route: Route },
+  { controller, state, route, onLeadDraft }: {
+    controller: CrmController
+    state: CrmState
+    route: Route
+    onLeadDraft?: OpenLeadDraft
+  },
 ) {
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState('all')
@@ -516,6 +541,7 @@ function Dialogs(
             <ConversationView
               key={selected.id}
               conversation={selected}
+              onLeadDraft={onLeadDraft}
               controller={controller}
               state={state}
             />
@@ -533,7 +559,8 @@ function Dialogs(
   )
 }
 function ConversationView(
-  { conversation, controller, state }: {
+  { conversation, controller, state, onLeadDraft }: {
+    onLeadDraft?: OpenLeadDraft
     conversation: Conversation
     controller: CrmController
     state: CrmState
@@ -566,6 +593,7 @@ function ConversationView(
         controller={controller}
         state={state}
         conversation={conversation}
+        onLeadDraft={onLeadDraft}
       />
     </>
   )
@@ -586,7 +614,8 @@ function MessageRow({ message }: { message: Message }) {
   )
 }
 function Composer(
-  { controller, state, conversation }: {
+  { controller, state, conversation, onLeadDraft }: {
+    onLeadDraft?: OpenLeadDraft
     controller: CrmController
     state: CrmState
     conversation: Conversation
@@ -721,6 +750,30 @@ function Composer(
           <p className={styles.muted}>
             Проверьте предложение. Данные CRM не изменены, сообщение не отправлено.
           </p>
+          {suggestion.leadDraft && (
+            <>
+              <p>
+                <strong>Черновик заявки:</strong> {suggestion.leadDraft.description}
+              </p>
+              <button
+                type='button'
+                className={styles.secondary}
+                disabled={!onLeadDraft || busy || unresolved}
+                onClick={() => {
+                  if (!sending.current && !unresolved && suggestion.leadDraft) {
+                    onLeadDraft?.(suggestion.leadDraft, conversation.customer_id)
+                  }
+                }}
+              >
+                Открыть черновик заявки
+              </button>
+              {!onLeadDraft && (
+                <p className={styles.muted}>
+                  Сначала сохраните или закройте открытую форму заявки.
+                </p>
+              )}
+            </>
+          )}
           <button
             type='button'
             className={styles.secondary}
@@ -896,7 +949,8 @@ function Customers({ data, route }: { data: Snapshot; route: Route }) {
   )
 }
 function LeadForm(
-  { controller, data, customerId, onDone }: {
+  { controller, data, customerId, onDone, draft }: {
+    draft?: AISuggestion['leadDraft']
     controller: CrmController
     data: Snapshot
     customerId?: string
@@ -933,6 +987,11 @@ function LeadForm(
       <div className={styles.panelHeading}>
         <h2>Новая заявка</h2>
       </div>
+      {draft && (
+        <p className={styles.muted}>
+          Черновик AI. Проверьте клиента, описание и приоритет перед сохранением.
+        </p>
+      )}
       <form
         className={styles.detailBody}
         onSubmit={(event) => {
@@ -952,7 +1011,7 @@ function LeadForm(
             </select>
           </label>
           <label>
-            Приоритет<select name='priority' defaultValue='NORMAL'>
+            Приоритет<select name='priority' defaultValue={draft?.priority || 'NORMAL'}>
               {Object.entries(priorityNames).map(([key, name]) => (
                 <option key={key} value={key}>{name}</option>
               ))}
@@ -960,7 +1019,14 @@ function LeadForm(
           </label>
         </div>
         <label>
-          Описание работ<textarea name='description' maxLength={4000} rows={3} required autoFocus />
+          Описание работ<textarea
+            name='description'
+            defaultValue={draft?.description || ''}
+            maxLength={4000}
+            rows={3}
+            required
+            autoFocus
+          />
         </label>
         {failure && <Notice alert>{failure}</Notice>}
         <div className={styles.actions}>

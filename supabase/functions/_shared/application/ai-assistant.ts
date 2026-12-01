@@ -1,6 +1,7 @@
 import { BackendError, requireUuid } from "../domain/errors.ts";
 import type { Actor } from "../domain/models.ts";
 import type { KnowledgeMatch, SearchKnowledge } from "./knowledge.ts";
+import { AIAgent, type LeadDraft } from "./ai-agent.ts";
 
 export const aiCategories = [
   "HEATING",
@@ -22,7 +23,7 @@ export interface AISource {
   title: string;
   chunkIndex: number;
 }
-export const ragMaxDistance = 0.55;
+export { ragMaxDistance } from "./ai-agent.ts";
 export const noKnowledgeReply =
   "В учебной базе знаний не найдено подходящих сведений. Уточните, пожалуйста, задачу. Факты, цены и условия работ необходимо подтвердить у сотрудника.";
 export interface AIProvider {
@@ -91,7 +92,7 @@ export class SuggestReply {
   async execute(
     actor: Actor,
     conversationId: string,
-  ): Promise<AISuggestion & { sources: AISource[] }> {
+  ): Promise<AISuggestion & { sources: AISource[]; leadDraft?: LeadDraft }> {
     if (!actor || !["ADMIN", "MANAGER"].includes(actor.role)) {
       throw new BackendError("FORBIDDEN", "Staff access is required");
     }
@@ -103,11 +104,9 @@ export class SuggestReply {
       const query = messages.findLast((row) =>
         row.direction === "INBOUND"
       )?.content.slice(0, 1600) ?? "";
-      const matches = /[\p{L}\p{N}]/u.test(query)
-        ? (await this.knowledge.execute(query)).filter((row) =>
-          Number.isFinite(row.distance) && row.distance <= ragMaxDistance
-        ).slice(0, 3)
-        : [];
+      const { matches, leadDraft } = await new AIAgent(this.provider, this.knowledge).execute(
+        query,
+      );
       if (!matches.length) {
         return {
           summary: "Для обращения нужны дополнительные сведения.",
@@ -115,6 +114,7 @@ export class SuggestReply {
           priority: "NORMAL",
           suggestedReply: noKnowledgeReply,
           sources: [],
+          ...(leadDraft ? { leadDraft } : {}),
         };
       }
       const draft = validateSuggestion(
@@ -122,6 +122,7 @@ export class SuggestReply {
       );
       return {
         ...draft,
+        ...(leadDraft ? { leadDraft } : {}),
         sources: matches.map((row) => ({
           documentId: row.document_id,
           sourceKey: row.source_key,

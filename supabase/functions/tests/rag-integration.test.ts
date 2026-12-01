@@ -75,13 +75,14 @@ Deno.test("RAG: pgvector RPC -> Top-3 -> existing prompt -> Mock -> factual sour
   assert.ok(result.suggestedReply.includes(chunk.content.slice(0, 500)));
   assert.ok(result.suggestedReply.includes("Цены и условия"));
 });
-Deno.test("RAG: no relevant knowledge returns clarification without invoking generation or inventing sources", async () => {
+Deno.test("RAG: no relevant knowledge returns clarification without answer generation or invented sources", async () => {
   let generated = false;
   const useCase = new SuggestReply({
     read: () =>
       Promise.resolve([{ direction: "INBOUND", content: "квантовый нейтринный осциллятор" }]),
   }, {
-    generate: () => {
+    generate: (prompt) => {
+      if (prompt.includes('"mode":"agent-plan"')) return new MockAIProvider().generate(prompt);
       generated = true;
       return Promise.resolve("must not generate");
     },

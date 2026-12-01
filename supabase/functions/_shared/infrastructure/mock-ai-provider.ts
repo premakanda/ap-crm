@@ -8,6 +8,21 @@ export class MockAIProvider implements AIProvider {
     const context = offset < 0
       ? { messages: [], knowledge: [] }
       : JSON.parse(prompt.slice(offset + marker.length));
+    if (context.mode === "agent-plan") {
+      const query: string = context.query;
+      const calls: unknown[] = [{ name: "searchKnowledge", arguments: { query } }];
+      if (/заявк/iu.test(query)) {
+        calls.push({
+          name: "suggestLead",
+          arguments: {
+            description:
+              "Учебный черновик: уточнить состав работ по обращению и согласовать детали с клиентом.",
+            priority: "NORMAL",
+          },
+        });
+      }
+      return Promise.resolve(JSON.stringify({ calls }));
+    }
     const text = context.messages.map((row: { content: string }) => row.content).join(" ")
       .toLowerCase();
     const excerpt = context.knowledge[0]?.content?.slice(0, 500);

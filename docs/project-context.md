@@ -1,6 +1,6 @@
 # AquaPrema CRM — Project Context / Handoff
 
-**Актуальность:** 01.12.2026. Sprint 05 — APPROVED владельцем, IR-501–IR-503 приняты. Sprint 06 — APPROVED владельцем. Sprint 07 APPROVED и сохранён в main/origin main (7fd18f8). Sprint 08 APPROVED и сохранён в main/origin main (39314b5). Sprint 09 RAG Minimal MVP принят владельцем; разрешены обновление контекста и commit/push в main.
+**Актуальность:** 01.12.2026. Sprint 05 — APPROVED владельцем, IR-501–IR-503 приняты. Sprint 06 — APPROVED владельцем. Sprint 07 APPROVED и сохранён в main/origin main (7fd18f8). Sprint 08 APPROVED и сохранён в main/origin main (39314b5). Sprint 09 принят и сохранён в main/origin main (95bba0e). Sprint 10 принят владельцем с поручением commit/push; используются только Mock и synthetic данные.
 **Назначение:** перенос контекста в новый чат ChatGPT или новую сессию Codex; краткая навигация по проекту. Рекомендуемое место в репозитории: `docs/project-context.md`.
 
 > Это снимок состояния и согласованных решений, а не замена исходному коду, требованиям, ADR и отчётам. Перед реализацией сверяйся с актуальным репозиторием. Не считай запланированное реализованным. Не начинай следующий спринт без отдельного согласования владельца.
@@ -35,8 +35,10 @@ AquaPrema CRM — внутренняя CRM сантехнической комп
 | Sprint 08 | Принят владельцем: pgvector, две server-only таблицы, 4 synthetic Markdown, YAML пример, атомарный импорт и Top-3 Mock-поиск; 3 unit + 1 integration (7 шагов) и typecheck прошли |
 | Git Sprint 08 | Сохранён/отправлен в 39314b5, перед Sprint 09 рабочее дерево чистое, main/origin 0/0 |
 | Sprint 09 | Принят владельцем: server-only RPC, pgvector Top-3 → Prompt → Mock → фактические sources; fallback без знаний; 3 серверных + 2 UI сценария и typecheck прошли |
-| Текущий этап | Разрешённая фиксация Sprint 09 и актуального контекста в main; итоговый hash/push сверять с Git |
-| Будущие этапы | Внешний AI, Agents, Instagram, production и сайт не реализованы. Sprint 10 — только по отдельному заданию |
+| Git Sprint 09 | Сохранён/отправлен в 95bba0e |
+| Sprint 10 | Принят владельцем с разрешением commit/push: один Mock Agent, searchKnowledge/suggestLead, максимум два валидированных вызова; 3 новых серверных и 1 UI-тест, оба typecheck прошли |
+| Текущий этап | Разрешена фиксация Sprint 10 в main; итоговый hash/push сверять с Git |
+| Будущие этапы | Реальные AI API, Instagram, production и сайт не подключены. Sprint 11 — только по отдельному заданию |
 
 Результаты ранее выполненных проверок: Sprint 05 — frontend 18, infra 7, Telegram Live mocks 14, Backend unit 18, integration 4; SQL 167 assertions на каждой из двух изолированных БД. Final Fixes — 16 точечных регрессий и frontend typecheck, плюс 6 выбранных существующих сценариев. Это исторические результаты, а не новый прогон Sprint 06. Подробности — [Sprint 05](reviews/sprint-05-review.md).
 
@@ -170,15 +172,15 @@ Definition of Done: требования реализованы, обязате�
 
 ## 10. Точка продолжения
 
-Sprint 09 принят владельцем; разрешены обновление этого контекста, commit и push текущего результата в main. Локальная БД содержит применённые миграции 005/006 и 4 synthetic knowledge документа/12 chunks одной модели mock-fnv1a-32-v1. Данные CRM не сбрасывались, старые миграции не менялись. Новые проверки: 3 серверных RAG/Auth/RPC сценария, 2 component UI сценария и frontend/Deno typecheck; прежние тесты, полный check/ci/build/pgTAP и E2E не запускались.
+Sprint 09 сохранён в main/origin main (95bba0e). Sprint 10 принят владельцем с явным поручением commit/push после Self Review. Один AIAgent использует прежний AIProvider и прежний ai-assistant endpoint. Разрешены только searchKnowledge и suggestLead: строгая проверка всего плана до выполнения, максимум два вызова, каждый инструмент один раз, без повторного планирования. Черновик содержит только description/priority, открывается в прежней LeadForm; клиент берётся из диалога. Только сотрудник сохраняет заявку и отправляет сообщение. Новых таблиц, функций, зависимостей и внешних API нет.
 
-Реализация использует только Mock и synthetic данные; sources получаются из поиска, без знаний возвращается уточнение. Ручное подтверждение отправки сохранено. Следующий этап дорожной карты — Sprint 10 AI Agents, только после отдельного задания владельца; автоматически не начинать. Реальные AI API, Agents, ngrok/бот и deployment этим разрешением не предусмотрены. Итоговый commit/push сверять с Git и сообщением завершения; новых разрешений на будущие изменения нет.
+Точечные проверки Sprint 10: 3/3 новых серверных сценария и 1/1 UI-сценарий, frontend и Deno typecheck прошли. Старый RAG fallback-тест адаптирован к планированию и проверен только по типам. Полный check/ci/build/pgTAP, старые тесты и E2E не запускались по ограничению владельца. ZIP проверен распаковкой и побайтовым сравнением. [ADR-013](adr/013-bounded-mock-agent.md), [Self Review Sprint 10](reviews/sprint-10-review.md). Mock выбирает черновик по слову «заявка», возвращает учебный текст; реальная автономность и качество LLM не заявляются. БД не менялась: миграции 005/006, 4 synthetic документа/12 chunks mock-fnv1a-32-v1. Следующий этап — Sprint 11 Production & Deployment, только по отдельному заданию; текущий commit/push не разрешает deployment, ngrok или реального бота.
 
 ## 11. Передача в новый чат
 
 Передать этот контекст, актуальный исходный код/ZIP и соответствующие review-отчёты. Стартовая формулировка:
 
-> Продолжаем AquaPrema CRM в main. Sprint 05 APPROVED, IR-501–IR-503 сохранены и отправлены в commit 3037914. Изучи AGENTS, project-context, требования, ADR и текущий Git. Sprint 06 и Sprint 07 приняты владельцем; Minimal MVP использует только Mock. Изучи Self Review и фактический итоговый commit/push в Git. Sprint 08 принят владельцем; итоговый commit/push проверить по Git. Sprint 09 принят владельцем, содержит только Mock RAG с фактическими sources и безопасным fallback. Итоговый commit/push сверить по Git. Не начинать Sprint 10 и не выполнять новые commit/push без нового разрешения.
+> Продолжаем AquaPrema CRM в main. Sprint 05 APPROVED, IR-501–IR-503 сохранены и отправлены в commit 3037914. Изучи AGENTS, project-context, требования, ADR и текущий Git. Sprint 06 и Sprint 07 приняты владельцем; Minimal MVP использует только Mock. Изучи Self Review и фактический итоговый commit/push в Git. Sprint 08 принят владельцем; итоговый commit/push проверить по Git. Sprint 09 принят владельцем, содержит только Mock RAG с фактическими sources и безопасным fallback. Итоговый commit/push сверить по Git. Sprint 10 принят владельцем: ограниченный Mock Agent, черновик заявки сохраняется только вручную. Итоговый commit/push Sprint 10 сверить по Git. Не начинать Sprint 11 без отдельного задания.
 
 ## 12. Поддержание контекста
 
