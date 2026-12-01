@@ -48,6 +48,9 @@ export interface Message {
   created_at: string
 }
 export interface Lead {
+  source?: string
+  service_category?: AISuggestion['category'] | null
+  conversation_id?: string | null
   id: string
   customer_id: string
   description: string
@@ -114,6 +117,12 @@ export const transitions: Record<LeadStatus, LeadStatus[]> = {
   IN_PROGRESS: ['COMPLETED', 'CANCELLED'],
   COMPLETED: [],
   CANCELLED: [],
+}
+export const leadGroupNames = {
+  NEW: 'Новая', IN_PROGRESS: 'В работе', COMPLETED: 'Выполнена', CANCELLED: 'Отменена',
+}
+export function leadGroup(status: LeadStatus): keyof typeof leadGroupNames {
+  return status === 'NEW' || status === 'COMPLETED' || status === 'CANCELLED' ? status : 'IN_PROGRESS'
 }
 export const priorityNames = { NORMAL: 'Обычный', HIGH: 'Высокий', URGENT: 'Срочный' }
 export const conversationNames = {

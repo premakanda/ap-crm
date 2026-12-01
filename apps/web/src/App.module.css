@@ -430,6 +430,42 @@
 .records strong {
   font-size: 14px;
 }
+.records .leadRow {
+  display: grid;
+  grid-template-columns: minmax(130px, 1fr) 145px minmax(220px, 2fr) 115px 130px 110px auto;
+  min-width: 1040px;
+  align-items: center;
+  gap: 16px;
+  padding: 20px;
+  border-bottom: 1px solid #e9efee;
+  overflow-wrap: anywhere;
+}
+.records .leadRow[aria-current] {
+  background: #edf7f3;
+  border-left: 3px solid #26866f;
+}
+.records .leadRow a {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  min-height: 44px;
+  justify-content: center;
+}
+.records .leadRow a:hover {
+  text-decoration: underline;
+}
+.leadRecords {
+  overflow-x: auto;
+}
+.leadRow .leadComment {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.leadRow time {
+  font-size: 12px;
+  white-space: nowrap;
+}
 .records span {
   font-size: 12px;
   color: #62797d;
@@ -592,6 +628,18 @@
   line-height: 1.6;
   margin-top: 24px;
 }
+.localLogin {
+  margin-top: 24px;
+  padding: 16px;
+  border: 1px solid #b8d9d3;
+  border-radius: 12px;
+  background: #eaf6f3;
+  color: #173f38;
+  overflow-wrap: anywhere;
+}
+.localLogin p {
+  margin: 8px 0 0;
+}
 @media (min-width:700px) {
   .formGrid,
   .detailsLayout {
@@ -690,15 +738,5 @@
   .messages {
     min-height: 320px;
     padding: 28px;
-  }
-  .records .leadRow {
-    display: grid;
-    grid-template-columns: minmax(0,1fr) auto 80px 130px;
-    align-items: center;
-    gap: 16px;
-  }
-  .leadRow > div > span {
-    display: block;
-    margin-top: 7px;
   }
 }

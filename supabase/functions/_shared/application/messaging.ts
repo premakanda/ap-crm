@@ -8,6 +8,16 @@ export interface IncomingText {
   messageId: string;
   content: string;
 }
+export type IncomingService = Omit<IncomingText, "content"> & { kind: "START" | "UNSUPPORTED" };
+export const telegramWelcome =
+  "Здравствуйте! Это бот АкваПрема для обращений по отоплению, водоснабжению, канализации и сантехнике. Опишите вашу задачу текстом — сотрудник ответит здесь. Сейчас поддерживаются только текстовые сообщения; голосовые, фотографии и видео не обрабатываются.";
+export const telegramTextOnly =
+  "Спасибо за сообщение! Сейчас бот принимает только текст. Пожалуйста, напишите ваш вопрос текстовым сообщением — сотрудник сможет прочитать его и ответить. Голосовые, фотографии, видео и другие вложения не обрабатываются.";
+export interface ServiceReservation {
+  reservationId: string;
+  created: boolean;
+  deliveryStatus: "PENDING" | "SENT" | "FAILED";
+}
 export type SendResult =
   | { outcome: "SENT"; externalMessageId: string }
   | { outcome: "FAILED" }
@@ -23,6 +33,8 @@ export interface Reply {
   externalMessageId: string | null;
 }
 export interface MessagingStore {
+  reserveService?(integrationKey: string, input: IncomingService): Promise<ServiceReservation>;
+  finishService?(id: string, result: Exclude<SendResult, { outcome: "UNKNOWN" }>): Promise<void>;
   receive(integrationKey: string, input: IncomingText): Promise<{ duplicate: boolean }>;
   reserve(integrationKey: string, actor: Actor, input: ReplyInput): Promise<Reply>;
   finish(id: string, result: Exclude<SendResult, { outcome: "UNKNOWN" }>): Promise<void>;
@@ -43,6 +55,27 @@ export class Messaging {
   }
   receive(input: IncomingText) {
     return this.store.receive(this.integrationKey, input);
+  }
+  async service(input: IncomingService) {
+    if (!this.store.reserveService || !this.store.finishService) {
+      throw new BackendError("UNAVAILABLE", "Service reply storage unavailable");
+    }
+    const reservation = await this.store.reserveService(this.integrationKey, input);
+    if (reservation.created) {
+      let result: SendResult;
+      try {
+        result = await this.provider.sendText(
+          input.chatId,
+          input.kind === "START" ? telegramWelcome : telegramTextOnly,
+        );
+      } catch {
+        result = { outcome: "UNKNOWN" };
+      }
+      if (result.outcome !== "UNKNOWN") {
+        await this.store.finishService(reservation.reservationId, result);
+      }
+    }
+    return { duplicate: !reservation.created };
   }
   async send(actor: Actor, input: ReplyInput) {
     if (!actor || !["ADMIN", "MANAGER"].includes(actor.role)) {

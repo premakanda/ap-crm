@@ -47,6 +47,7 @@ export interface Message {
   updatedAt: string;
 }
 export interface Lead {
+  serviceCategory?: string | null;
   id: string;
   customerId: string;
   source: string;

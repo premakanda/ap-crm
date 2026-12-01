@@ -25,7 +25,6 @@ export class MockAIProvider implements AIProvider {
     }
     const text = context.messages.map((row: { content: string }) => row.content).join(" ")
       .toLowerCase();
-    const excerpt = context.knowledge[0]?.content?.slice(0, 500);
     const category: AISuggestion["category"] = /отоплен|радиатор/.test(text)
       ? "HEATING"
       : /канализац|засор/.test(text)
@@ -36,14 +35,11 @@ export class MockAIProvider implements AIProvider {
       ? "WATER_SUPPLY"
       : "UNKNOWN";
     return Promise.resolve(JSON.stringify({
-      summary: excerpt
-        ? "Для обращения найден синтетический справочный фрагмент. Детали нужно уточнить."
-        : "Обращение требует уточнения.",
+      summary: "Нужно уточнить детали обращения.",
       category,
       priority: /авари|затоп/.test(text) ? "URGENT" : "NORMAL",
-      suggestedReply: excerpt
-        ? `В учебной базе знаний найден фрагмент: «${excerpt}». Уточните, пожалуйста, детали задачи. Цены и условия работ необходимо подтвердить у сотрудника.`
-        : "Подходящих сведений нет. Уточните, пожалуйста, задачу; цены и условия необходимо подтвердить у сотрудника.",
+      suggestedReply:
+        "Расскажите, пожалуйста, какие работы вам нужны. Вы также можете оставить заявку, чтобы сотрудник уточнил детали.",
     }));
   }
 }

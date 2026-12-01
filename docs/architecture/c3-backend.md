@@ -1,15 +1,18 @@
 # C4 Component — Backend
 
-Диаграмма раскрывает контейнер Edge Functions до Sprint 11. ai-assistant использует один ограниченный Mock Agent. Security composition добавляет общие квоты, точный CORS и безопасные логи. Внешний AI не подключён; production не опубликован, live webhook отключён.
+Основная диаграмма ниже исторически описывает Sprint 12. В Sprint 12.2 существующий api расширен публичными изолированными консультациями; актуальное дополнение приведено в конце. Внешний AI и production не подключены. Единственный Telegram-бот теперь только уведомляет о заявках; прежние contact workflows в composition roots отключены.
 
 ```mermaid
 C4Component
     title AquaPrema CRM - Backend Components
     Container_Ext(caller, "Caller", "HTTP client", "Verified employee request")
+    Container_Ext(site, "Website form", "HTTP client", "Public write request, disabled by default")
     Container_Ext(auth, "Supabase Auth", "GoTrue", "Validates user JWT")
     Container_Ext(telegram, "Telegram", "Bot API", "Sprint 04.1 live test complete, webhook disabled")
     ContainerDb_Ext(db, "PostgreSQL", "Supabase Data API", "Sprint 02 schema and RLS")
     Container_Boundary(edge, "Edge Functions / Deno") {
+        Component(websiteHttp, "api / POST v1 leads", "Website HTTP adapter", "Disabled by default, exact CORS, 8 KiB, idempotency key")
+        Component(websiteStore, "SupabaseWebsiteStore", "Infrastructure", "Atomic website RPC, service_role only")
         Component(root, "create-lead/index.ts", "Composition root", "Builds clients, repositories and handler")
         Component(http, "HTTP adapter", "adapters/create-lead-http.ts", "Input mapping and safe responses")
         Component(statusRoot, "change-lead-status/index.ts", "Composition root", "Verified Auth user, database role and DI")
@@ -37,6 +40,11 @@ C4Component
         Component(aiRpc, "SupabaseKnowledgeSearch", "Infrastructure", "Server-only public.search_knowledge RPC")
     }
     Rel(caller, http, "POST create-lead", "JWT and JSON")
+    Rel(site, websiteHttp, "Public website request after separate enablement", "Origin, JSON and Idempotency-Key")
+    Rel(websiteHttp, app, "Validated write-only submitWebsiteLead")
+    Rel(app, aiMock, "Website comment classification only, bounded UNKNOWN fallback")
+    Rel(websiteStore, app, "Implements WebsiteLeadStore port")
+    Rel(websiteStore, db, "Customer, lead and event in one transaction", "submit_website_lead RPC")
     Rel(root, http, "Injects authentication and use case")
     Rel(root, auth, "getUser validates JWT", "Local Auth API")
     Rel(root, repo, "Reads profile for verified user")
@@ -85,3 +93,27 @@ Application → contracts отражает зависимости исходно
 Composition root использует отдельный Auth client для getUser, затем читает profiles серверным repository. После проверки actor HTTP вызывает createLead. ADMIN/MANAGER определяются по БД. Привилегированный ключ не возвращается вызывающему.
 
 Контракты обеспечивают optimistic concurrency для обновлений и идемпотентность сообщения с внешним ID. Команды и ограничения приведены в [инструкции Backend](../development/backend.md).
+
+## Дополнение Sprint 12.2
+
+```mermaid
+flowchart LR
+    Site[Website client] --> HTTP[Existing api: webChatHandler / websiteLeadHandler]
+    HTTP --> Chat[WebChat application]
+    HTTP --> CRM[Existing Crm factories and use cases]
+    Chat --> CRM
+    Chat --> Agent[Existing AIAgent]
+    Agent --> RAG[Existing SearchKnowledge / pgvector RPC]
+    Agent --> Mock[Existing MockAIProvider]
+    Chat --> Port[WebChatStore contract]
+    SQL[SupabaseWebChatStore] -. implements .-> Port
+    SQL --> DB[(PostgreSQL: sessions, requests, CRM)]
+    CRM --> DB
+    Chat --> Notify[LeadNotifier contract after commit]
+    CRM --> Notify
+    Delivery[LeadNotifications] -. implements .-> Notify
+    Delivery --> Claim[Atomic claim in existing webhook_events]
+    Delivery --> Telegram[Existing TelegramAdapter: approved recipient only]
+```
+
+Домен/Application не зависят от Supabase SDK. Сессия проверяется сервером до квоты и не принимает чужих внутренних идентификаторов. Уведомление не получает имя/телефон/переписку, не блокирует уже сохранённую заявку. [ADR-016](../adr/016-web-consultations-and-notifications.md), [API Contract](../development/web-chat-api.md).

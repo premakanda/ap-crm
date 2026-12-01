@@ -2,9 +2,38 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
 import { loadEnv } from 'vite'
 import { frontendEnvironment } from './src/core/environment'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 
-export default defineConfig(({ mode }) => ({
+export default defineConfig(({ mode, command }) => ({
   plugins: [react(), {
+    name: 'local-test-login',
+    resolveId(id) {
+      if (id === 'virtual:crm-local-login') return '\0crm-local-login'
+    },
+    load(id) {
+      if (id !== '\0crm-local-login') return
+      let login: { email: string; password: string } | null = null
+      // Never read or embed credentials in production builds or test reports.
+      if (command === 'serve' && mode === 'development') {
+        try {
+          const values = Object.fromEntries(
+            readFileSync(resolve(process.cwd(), '../../.env.crm.local'), 'utf8').replace(
+              /^\uFEFF/,
+              '',
+            ).split(/\r?\n/).filter((line) => line && !line.startsWith('#')).map((line) => {
+              const index = line.indexOf('=')
+              return [line.slice(0, index), line.slice(index + 1)]
+            }),
+          )
+          if (values.CRM_LOCAL_EMAIL?.endsWith('.invalid') && values.CRM_LOCAL_PASSWORD) {
+            login = { email: values.CRM_LOCAL_EMAIL, password: values.CRM_LOCAL_PASSWORD }
+          }
+        } catch { /* Local test account has not been prepared. */ }
+      }
+      return `export default ${JSON.stringify(login)}`
+    },
+  }, {
     name: 'production-csp',
     apply: 'build',
     transformIndexHtml() {

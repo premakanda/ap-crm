@@ -2,11 +2,13 @@ import type { SupabaseClient } from "npm:@supabase/supabase-js@2.49.8";
 import { BackendError } from "../domain/errors.ts";
 import type { Actor } from "../domain/models.ts";
 import type {
+  IncomingService,
   IncomingText,
   MessagingStore,
   Reply,
   ReplyInput,
   SendResult,
+  ServiceReservation,
 } from "../application/messaging.ts";
 
 function fail(error: { code?: string }): never {
@@ -22,6 +24,33 @@ function fail(error: { code?: string }): never {
 }
 export class SupabaseMessagingStore implements MessagingStore {
   constructor(private readonly client: SupabaseClient) {}
+  async reserveService(
+    integrationKey: string,
+    input: IncomingService,
+  ): Promise<ServiceReservation> {
+    const { data, error } = await this.client.rpc("reserve_telegram_service_reply", {
+      p_integration_key: integrationKey,
+      p_event_id: input.eventId,
+      p_user_id: input.userId,
+      p_chat_id: input.chatId,
+      p_message_id: input.messageId,
+      p_kind: input.kind,
+    });
+    if (error) fail(error);
+    return data;
+  }
+  async finishService(
+    id: string,
+    result: Exclude<SendResult, { outcome: "UNKNOWN" }>,
+  ): Promise<void> {
+    const { data, error } = await this.client.from("webhook_events").update({
+      service_reply_status: result.outcome,
+      service_external_message_id: result.outcome === "SENT" ? result.externalMessageId : null,
+      status: result.outcome === "SENT" ? "PROCESSED" : "FAILED",
+    }).eq("id", id).eq("service_reply_status", "PENDING").select("id").maybeSingle();
+    if (error) fail(error);
+    if (!data) throw new BackendError("CONFLICT", "Service reply state changed");
+  }
   async receive(integrationKey: string, input: IncomingText): Promise<{ duplicate: boolean }> {
     const { data, error } = await this.client.rpc("receive_telegram_text", {
       p_integration_key: integrationKey,

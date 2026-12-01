@@ -41,3 +41,9 @@ export interface Repositories {
   messages: MessageRepository;
   leads: LeadRepository;
 }
+export interface WebsiteLeadStore {
+  submitOnce(requestId: string, customer: Customer, lead: Lead): Promise<string | void>;
+}
+export interface LeadNotifier {
+  created(leadId: string): Promise<void>;
+}

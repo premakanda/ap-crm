@@ -176,4 +176,36 @@ erDiagram
     }
 ```
 
-Только две новые таблицы, server-only ENABLE/FORCE RLS, без browser grants/policies. Уникальны source_key и пара document_id/chunk_index. Только здесь FK удаляет chunks каскадно вместе с документом; CRM RESTRICT не менялись. Модель mock-fnv1a-32-v1, vector(32), не смешивается с другими моделями. Атомарная замена и Top-3 находятся в crm_private, execute только service_role. [ADR-011](../adr/011-knowledge-base-mock-embeddings.md).
+Только две knowledge-таблицы, server-only ENABLE/FORCE RLS, без browser grants/policies. Уникальны source_key и пара document_id/chunk_index. Только здесь FK удаляет chunks каскадно вместе с документом; CRM RESTRICT не менялись. Модель mock-fnv1a-32-v1, vector(32), не смешивается с другими моделями. Атомарная замена и Top-3 находятся в crm_private, execute только service_role. [ADR-011](../adr/011-knowledge-base-mock-embeddings.md).
+
+## Консультации и уведомления — Sprint 12.2
+
+```mermaid
+erDiagram
+    CONVERSATIONS ||--o| WEB_CHAT_SESSIONS : owns
+    WEB_CHAT_SESSIONS ||--o{ WEB_CHAT_REQUESTS : deduplicates
+    CONVERSATIONS o|--o{ LEADS : consultation
+    LEADS o|--o{ WEBHOOK_EVENTS : notification_and_form
+    WEB_CHAT_SESSIONS {
+        uuid id PK
+        text token_hash UK
+        text integration_key
+        uuid conversation_id FK,UK
+        timestamptz expires_at
+        integer revision
+        uuid busy_id
+        timestamptz busy_until
+        uuid lead_id FK,UK
+    }
+    WEB_CHAT_REQUESTS {
+        uuid id PK
+        uuid session_id FK
+        uuid request_key
+        text kind
+        text fingerprint
+        integer revision
+        jsonb response
+    }
+```
+
+Миграция 012: две технические server-only таблицы с FORCE RLS и без grants anon/authenticated; составная уникальность requests(session_id,request_key). Nullable leads.conversation_id связывает заявку с консультацией; webhook_events.crm_lead_id связывает форму/служебное уведомление с сохранённой заявкой. Все новые FK — RESTRICT, прежние данные не удаляются. История остаётся в существующих conversations/messages. Notification ledger использует существующие поля service_reply_status/external ID, без отдельной очереди. [ADR-016](../adr/016-web-consultations-and-notifications.md).

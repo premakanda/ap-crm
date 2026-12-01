@@ -5,6 +5,7 @@ import { BackendError } from "../_shared/domain/errors.ts";
 import { SupabaseRepositories } from "../_shared/infrastructure/supabase-repositories.ts";
 import { browserCors } from "../_shared/adapters/browser-cors.ts";
 import { corsOrigins, securityRuntime } from "../_shared/infrastructure/security-runtime.ts";
+import { notificationRuntime } from "../_shared/infrastructure/lead-notifications.ts";
 
 const url = Deno.env.get("SUPABASE_URL");
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
@@ -13,10 +14,18 @@ if (!url || !serviceKey || !anonKey) throw new Error("Backend environment is inc
 
 const options = { auth: { persistSession: false, autoRefreshToken: false } };
 const auth = createClient(url, anonKey, options);
-const repositories = new SupabaseRepositories(createClient(url, serviceKey, options));
-const crm = new Crm(repositories, { now: () => new Date().toISOString() }, {
-  next: () => crypto.randomUUID(),
-});
+const server = createClient(url, serviceKey, options);
+const repositories = new SupabaseRepositories(server);
+const crm = new Crm(
+  repositories,
+  { now: () => new Date().toISOString() },
+  {
+    next: () => crypto.randomUUID(),
+  },
+  undefined,
+  undefined,
+  notificationRuntime(server),
+);
 
 const security = securityRuntime("create-lead");
 Deno.serve(browserCors(

@@ -3,30 +3,40 @@ import type {
   Actor,
   ChannelIdentity,
   Conversation,
+  Customer,
   Lead,
   LeadStatus,
   Message,
   Priority,
 } from "../domain/models.ts";
 import { transitionLead, validateMessage } from "../domain/rules.ts";
-import type { Clock, IdGenerator, Repositories } from "./ports.ts";
+import type { Clock, IdGenerator, LeadNotifier, Repositories, WebsiteLeadStore } from "./ports.ts";
+import { websiteInput } from "./website-input.ts";
+import { type AIProvider, assistantPrompt, validateSuggestion } from "./ai-assistant.ts";
 
 export class Crm {
   constructor(
     private readonly repositories: Repositories,
     private readonly clock: Clock,
     private readonly ids: IdGenerator,
+    private readonly website?: WebsiteLeadStore,
+    private readonly websiteAI?: AIProvider,
+    private readonly notifications?: LeadNotifier,
   ) {}
 
   createCustomer(input: { name?: string; phone?: string }) {
+    return this.repositories.customers.create(this.customerRecord(input));
+  }
+
+  private customerRecord(input: { name?: string; phone?: string }): Customer {
     const now = this.clock.now();
-    return this.repositories.customers.create({
+    return {
       id: this.ids.next(),
       name: input.name === undefined ? null : requireText(input.name, "name", 200),
       phone: input.phone === undefined ? null : requireText(input.phone, "phone", 100),
       createdAt: now,
       updatedAt: now,
-    });
+    };
   }
 
   findCustomer(id: string) {
@@ -109,15 +119,27 @@ export class Crm {
     if (!await this.repositories.customers.findById(customerId)) {
       throw new BackendError("NOT_FOUND", "Customer was not found");
     }
+    const lead = await this.repositories.leads.create(this.leadRecord(input, "CRM"));
+    try {
+      await this.notifications?.created(lead.id);
+    } catch { /* Lead is already committed. */ }
+    return lead;
+  }
+
+  private leadRecord(
+    input: { customerId: string; description: string; priority?: Priority },
+    source: "CRM" | "WEBSITE",
+  ): Lead {
+    const customerId = requireUuid(input.customerId, "customerId");
     const priority = input.priority ?? "NORMAL";
     if (!["NORMAL", "HIGH", "URGENT"].includes(priority)) {
       throw new BackendError("VALIDATION", "Invalid priority");
     }
     const now = this.clock.now();
-    return this.repositories.leads.create({
+    return {
       id: this.ids.next(),
       customerId,
-      source: "CRM",
+      source,
       description: requireText(input.description, "description", 4000),
       priority,
       status: "NEW",
@@ -125,7 +147,54 @@ export class Crm {
       completedAt: null,
       createdAt: now,
       updatedAt: now,
-    });
+    };
+  }
+
+  async submitWebsiteLead(requestId: string, raw: Record<string, unknown>): Promise<void> {
+    requireUuid(requestId, "Idempotency-Key");
+    if (!this.website) throw new BackendError("INTERNAL", "Website storage is unavailable");
+    const { customer, lead } = await this.prepareWebsiteLead(raw);
+    const savedId = await this.website.submitOnce(requestId.toLowerCase(), customer, lead);
+    if (savedId) {
+      try {
+        await this.notifications?.created(savedId);
+      } catch { /* Never reject a saved lead. */ }
+    }
+  }
+
+  async prepareWebsiteLead(raw: Record<string, unknown>, customerId?: string) {
+    const input = websiteInput(raw);
+    const customer = this.customerRecord(input);
+    if (customerId) customer.id = requireUuid(customerId, "customerId");
+    const lead: Lead = {
+      ...this.leadRecord({
+        customerId: customer.id,
+        description: input.comment || "Обращение с сайта без комментария.",
+      }, "WEBSITE"),
+      serviceCategory: await this.websiteCategory(input.comment),
+    };
+    // Reuse CRM creation rules, but persist both records atomically through one port.
+    // No staff identity is fabricated and no public caller may choose source/status.
+    return { customer, lead };
+  }
+
+  private async websiteCategory(comment: string): Promise<string> {
+    if (!comment || !this.websiteAI) return "UNKNOWN";
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      // Only comment goes to the explicitly injected local Mock, never name/phone.
+      const output = await Promise.race([
+        this.websiteAI.generate(assistantPrompt([{ direction: "INBOUND", content: comment }])),
+        new Promise<string>((resolve) => {
+          timer = setTimeout(() => resolve(""), 250);
+        }),
+      ]);
+      return validateSuggestion(output).category;
+    } catch {
+      return "UNKNOWN";
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   async changeLeadStatus(

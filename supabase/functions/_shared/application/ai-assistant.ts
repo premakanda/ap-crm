@@ -25,7 +25,7 @@ export interface AISource {
 }
 export { ragMaxDistance } from "./ai-agent.ts";
 export const noKnowledgeReply =
-  "В учебной базе знаний не найдено подходящих сведений. Уточните, пожалуйста, задачу. Факты, цены и условия работ необходимо подтвердить у сотрудника.";
+  "Уточните, пожалуйста, что нужно сделать. Вы можете оставить заявку, чтобы сотрудник помог разобраться в деталях.";
 export interface AIProvider {
   generate(prompt: string): Promise<string>;
 }

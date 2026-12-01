@@ -18,6 +18,7 @@
     "check": "npm run typecheck && npm run lint && npm test && npm run test:infra && npm run test:telegram-live",
     "test:infra": "node --test scripts/infra.test.mjs",
     "test:db": "node scripts/test-database.mjs",
+    "test:web-chat": "node scripts/test-web-chat.mjs",
     "backend:check": "node scripts/backend.mjs check",
     "backend:lint": "node scripts/backend.mjs lint",
     "backend:fmt": "node scripts/backend.mjs fmt",

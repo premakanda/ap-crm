@@ -84,6 +84,12 @@ Integration test создаёт одну временную БД, применя
 
 ## Документация
 
+Текущий локальный этап Sprint 12.1: [Live Guide сайта/CRM](docs/development/website-live.md). Для него name, phone и comment обязательны, service определяется сервером; CRM — http://127.0.0.1:5173/#/leads, сайт — http://localhost:5174. Новые Leads подключены к Realtime. Это актуальное уточнение предыдущей формулировки необязательного комментария ниже.
+
+Контракт Website уточнён: только name/phone и необязательный comment, без service. Категория определяется существующим локальным Mock по комментарию; пустой ввод/сбой/таймаут дают UNKNOWN и не препятствуют регистрации. Миграция 009 исключает категорию из отпечатка идемпотентности; применяется без reset. Внешних AI-вызовов нет.
+
+Sprint 12: write-only `POST /api/v1/leads` через Edge Function api; по умолчанию выключен. [Подключение формы и URL Supabase](docs/development/website-api.md), [ADR-015](docs/adr/015-website-integration.md), [Self Review](docs/reviews/sprint-12-review.md). Ключ идемпотентности обязателен, source=WEBSITE/status=NEW назначает сервер; клиент и заявка сохраняются атомарно через миграцию 008. Сайт не изменён, API не опубликован. Ни серверный, ни публичный Supabase ключ форме не нужен. Новые записи видны в прежнем Leads после обновления данных.
+
 Sprint 11 готовит production без публикации: [Deployment Guide](docs/development/deployment.md), [ADR-014](docs/adr/014-production-preparation.md), [Self Review](docs/reviews/sprint-11-review.md). Build теперь требует явные production VITE_* настройки; локальный `npm run dev` сохраняет Development. Добавлены точный CORS, CSP/HTTP headers, общие PostgreSQL квоты и безопасные логи. Перед обновлением локальных Edge примените только новую миграцию: `npx supabase@3.4.0 migration up --local`, без reset. По умолчанию AI остаётся Mock, внешний режим запрещён. CI проверяет typecheck/build с фиктивным публичным адресом и ничего не разворачивает.
 
 Sprint 10 добавляет одного Mock Agent внутри прежнего AI-помощника: `searchKnowledge` и `suggestLead`, максимум два проверенных вызова за запрос. Для демонстрации черновика используйте синтетическое входящее сообщение со словом «заявка», затем «AI-помощник» → «Открыть черновик заявки». Проверьте поля в прежней форме и сохраните вручную. Агент не записывает CRM, не назначает цены и не отправляет сообщения. [ADR-013](docs/adr/013-bounded-mock-agent.md), [Self Review Sprint 10](docs/reviews/sprint-10-review.md).
@@ -124,3 +130,6 @@ Sprint 07 добавляет тестовый AI-помощник в диало�
 - [ADR-006. Модель данных и доступ](docs/adr/006-data-model-identity-and-access.md)
 - [ADR-007. Архитектура Backend](docs/adr/007-backend-architecture.md)
 - [Правила разработки](AGENTS.md)
+- [Web Chat API Contract: сессии, сообщения, подтверждение заявки и уведомления](docs/development/web-chat-api.md)
+- [ADR-016. Консультант сайта и служебный Telegram-бот](docs/adr/016-web-consultations-and-notifications.md)
+- [Self Review Sprint 12.2](docs/reviews/sprint-12-2-review.md)

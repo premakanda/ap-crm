@@ -146,14 +146,22 @@ export function supabaseApi(url: string, key: string): CrmApi {
     },
     watch: (change, connection) => {
       let active = true
+      let postgresReady = false
       const channel = client.channel('crm-' + crypto.randomUUID())
+        .on('system', {}, (payload) => {
+          if (!active || payload.extension !== 'postgres_changes') return
+          postgresReady = payload.status === 'ok'
+          connection(postgresReady ? 'online' : 'offline')
+        })
         .on('postgres_changes', { event: '*', schema: 'public', table: 'conversations' }, change)
         .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, change)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'leads' }, change)
         .subscribe((status) => {
           if (active) {
+            if (status !== 'SUBSCRIBED') postgresReady = false
             connection(
               status === 'SUBSCRIBED'
-                ? 'online'
+                ? postgresReady ? 'online' : 'connecting'
                 : status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED'
                 ? 'offline'
                 : 'connecting',

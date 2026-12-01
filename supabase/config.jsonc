@@ -41,6 +41,11 @@
     "inspector_port": 8083
   },
   "functions": {
+    "api": {
+      "enabled": true,
+      "verify_jwt": false,
+      "entrypoint": "./functions/api/index.ts"
+    },
     "ai-assistant": {
       "enabled": true,
       "verify_jwt": true,

@@ -72,8 +72,9 @@ Deno.test("RAG: pgvector RPC -> Top-3 -> existing prompt -> Mock -> factual sour
     prompt.slice(prompt.indexOf("\nDATA_JSON:\n") + "\nDATA_JSON:\n".length),
   );
   assert.equal(context.knowledge[0].content, chunk.content);
-  assert.ok(result.suggestedReply.includes(chunk.content.slice(0, 500)));
-  assert.ok(result.suggestedReply.includes("Цены и условия"));
+  assert.ok(!result.suggestedReply.includes(chunk.content.slice(0, 500)));
+  assert.ok(!/учебн|база знаний|фрагмент/iu.test(result.suggestedReply));
+  assert.ok(result.suggestedReply.includes("заявк"));
 });
 Deno.test("RAG: no relevant knowledge returns clarification without answer generation or invented sources", async () => {
   let generated = false;

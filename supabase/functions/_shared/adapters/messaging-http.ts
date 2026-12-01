@@ -1,6 +1,6 @@
 import { BackendError, requireText, requireUuid } from "../domain/errors.ts";
 import type { Actor } from "../domain/models.ts";
-import type { IncomingText, ReplyInput } from "../application/messaging.ts";
+import type { IncomingService, IncomingText, ReplyInput } from "../application/messaging.ts";
 
 type Log = (event: { requestId: string; code: string; status: number }) => void;
 const statuses = {
@@ -88,32 +88,44 @@ function object(value: unknown): Record<string, unknown> | null {
 function integer(value: unknown, min: number): value is number {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= min;
 }
-export function parseTelegramText(update: Record<string, unknown>): IncomingText | null {
+export function parseTelegramInput(
+  update: Record<string, unknown>,
+): IncomingText | IncomingService | null {
   if (!integer(update.update_id, 0)) throw new BackendError("VALIDATION", "Invalid update ID");
   if (update.message === undefined) return null;
   const message = object(update.message);
   if (!message) throw new BackendError("VALIDATION", "Invalid message");
   const chat = object(message.chat);
-  if (chat?.type !== "private" || message.text === undefined) return null;
+  if (chat?.type !== "private") return null;
   const from = object(message.from);
   if (from?.is_bot === true) return null;
   if (
     !integer(message.message_id, 1) || !integer(chat.id, 1) || !integer(from?.id, 1) ||
     from?.is_bot !== false || chat.id !== from.id
   ) throw new BackendError("VALIDATION", "Invalid private message identity");
-  requireText(message.text, "text", 4096);
-  return {
+  const identity = {
     eventId: String(update.update_id),
     userId: String(from.id),
     chatId: String(chat.id),
     messageId: String(message.message_id),
-    content: message.text as string,
   };
+  if (message.text === undefined) return { ...identity, kind: "UNSUPPORTED" };
+  requireText(message.text, "text", 4096);
+  if (/^\/start(?:@aquaprema_bot)?(?:\s+.*)?$/iu.test((message.text as string).trim())) {
+    return { ...identity, kind: "START" };
+  }
+  return { ...identity, content: message.text as string };
+}
+export function parseTelegramText(update: Record<string, unknown>): IncomingText | null {
+  const input = parseTelegramInput(update);
+  return input && "content" in input ? input : null;
 }
 export function telegramWebhookHandler(dependencies: {
+  notificationsOnly?: boolean;
   secret: string;
   afterAuthentication?(): Promise<void>;
   receive(input: IncomingText): Promise<{ duplicate: boolean }>;
+  service?(input: IncomingService): Promise<{ duplicate: boolean }>;
   log: Log;
 }) {
   if (!/^[A-Za-z0-9_-]{1,256}$/.test(dependencies.secret)) {
@@ -131,9 +143,16 @@ export function telegramWebhookHandler(dependencies: {
     for (let i = 0; i < actual.length; i++) difference |= actual[i] ^ expected[i];
     if (difference) throw new BackendError("UNAUTHORIZED", "Invalid webhook credentials");
     await dependencies.afterAuthentication?.();
-    const input = parseTelegramText(await jsonObject(request, 65536));
+    const body = await jsonObject(request, 65536);
+    if (dependencies.notificationsOnly) return { accepted: true, ignored: true };
+    const input = parseTelegramInput(body);
     if (!input) return { accepted: true, ignored: true };
-    const result = await dependencies.receive(input);
+    if ("kind" in input && !dependencies.service) {
+      throw new BackendError("UNAVAILABLE", "Service reply unavailable");
+    }
+    const result = "kind" in input
+      ? await dependencies.service!(input)
+      : await dependencies.receive(input);
     return { accepted: true, duplicate: result.duplicate };
   }, dependencies.log);
 }

@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { FormEvent } from 'react'
 import { CrmController } from '../core/controller'
+import devLogin from 'virtual:crm-local-login'
 import type { CrmState } from '../core/controller'
 import {
   conversationNames,
   deliveryNames,
+  leadGroup,
+  leadGroupNames,
   parseRoute,
   priorityNames,
   statusNames,
@@ -23,6 +26,7 @@ import { pendingKey, readPending, reservePending } from '../core/pending'
 import type { Pending } from '../core/pending'
 import styles from '../App.module.css'
 
+const localTestLogin = import.meta.env.DEV ? devLogin : null
 const names = { dashboard: 'Обзор', dialogs: 'Диалоги', customers: 'Клиенты', leads: 'Заявки' }
 const date = (value: string) =>
   new Intl.DateTimeFormat('ru', {
@@ -33,6 +37,17 @@ const date = (value: string) =>
   }).format(new Date(value))
 const customerName = (data: Snapshot, id: string) =>
   data.customers.find((customer) => customer.id === id)?.name || 'Клиент без имени'
+const leadCategory = (lead: Lead) => ({
+  HEATING: 'Отопление', WATER_SUPPLY: 'Водоснабжение', SEWERAGE: 'Канализация',
+  PLUMBING_FIXTURES: 'Установка сантехники', OTHER: 'Другое', UNKNOWN: 'Не определена',
+}[lead.service_category ?? 'UNKNOWN'] ?? 'Не определена')
+const leadSource = (lead: Lead) => lead.source === 'WEBSITE'
+  ? (lead.conversation_id ? 'AI-чат сайта' : 'Форма сайта')
+  : lead.source === 'CRM' ? 'CRM' : lead.source === 'TELEGRAM' ? 'Telegram' : 'Не указан'
+const phoneHref = (phone: string) => {
+  const number = phone.replace(/[ ()-]/g, '')
+  return /^\+?[0-9]{7,15}$/.test(number) ? 'tel:' + number : undefined
+}
 const latest = (data: Snapshot, id: string) =>
   data.messages.filter((message) => message.conversation_id === id).at(-1)
 const errorText = (error: unknown) =>
@@ -182,19 +197,38 @@ function Login({ controller, error }: { controller: CrmController; error: string
         <div>
           <h2>Вход в CRM</h2>
           <p className={styles.muted}>Войдите с учётной записью сотрудника.</p>
+          {localTestLogin && (
+            <aside className={styles.localLogin} aria-label='Тестовый вход'>
+              <strong>Ваш тестовый вход</strong>
+              <p>
+                Email: <b>{localTestLogin.email}</b>
+              </p>
+              <p>
+                Пароль: <b>{localTestLogin.password}</b>
+              </p>
+            </aside>
+          )}
           <form
             onSubmit={(event) => {
               void submit(event)
             }}
           >
             <label>
-              Email<input name='email' type='email' autoComplete='username' required autoFocus />
+              Email<input
+                name='email'
+                type='email'
+                defaultValue={localTestLogin?.email}
+                autoComplete='username'
+                required
+                autoFocus
+              />
             </label>
             <label htmlFor='login-password'>Пароль</label>
             <div className={styles.passwordField}>
               <input
                 id='login-password'
                 name='password'
+                defaultValue={localTestLogin?.password}
                 type={passwordVisible ? 'text' : 'password'}
                 autoComplete='current-password'
                 required
@@ -416,10 +450,10 @@ function Dashboard({ data }: { data: Snapshot }) {
           <a href='#/leads'>Все заявки</a>
         </div>
         <div className={styles.stageList}>
-          {Object.entries(statusNames).map(([key, name]) => (
+          {Object.entries(leadGroupNames).map(([key, name]) => (
             <div key={key}>
               <span>{name}</span>
-              <strong>{data.leads.filter((row) => row.status === key).length}</strong>
+              <strong>{data.leads.filter((row) => leadGroup(row.status) === key).length}</strong>
             </div>
           ))}
         </div>
@@ -724,7 +758,8 @@ function Composer(
               PLUMBING_FIXTURES: 'Сантехника',
               OTHER: 'Другое',
               UNKNOWN: 'Нужно уточнить',
-            }[suggestion.category]} · Приоритет: {priorityNames[suggestion.priority]}
+            }[suggestion.category]}
+            {suggestion.priority !== 'NORMAL' && <> · Приоритет: {priorityNames[suggestion.priority]}</>}
           </p>
           <p>{suggestion.suggestedReply}</p>
           {suggestion.sources?.length
@@ -929,7 +964,7 @@ function Customers({ data, route }: { data: Snapshot; route: Route }) {
                 {data.leads.filter((row) => row.customer_id === selected.id).map((row) => (
                   <a className={styles.related} key={row.id} href={'#/leads/' + row.id}>
                     {row.description}
-                    <span className={styles.badge}>{statusNames[row.status]}</span>
+                    <span className={styles.badge}>{leadGroupNames[leadGroup(row.status)]}</span>
                   </a>
                 ))}
                 {!data.leads.some((row) => row.customer_id === selected.id) && (
@@ -1013,7 +1048,7 @@ function LeadForm(
           <label>
             Приоритет<select name='priority' defaultValue={draft?.priority || 'NORMAL'}>
               {Object.entries(priorityNames).map(([key, name]) => (
-                <option key={key} value={key}>{name}</option>
+                <option key={key} value={key}>{key === 'NORMAL' ? 'Без отметки' : name}</option>
               ))}
             </select>
           </label>
@@ -1044,7 +1079,7 @@ function Leads(
 ) {
   const [filter, setFilter] = useState('all')
   const selected = data.leads.find((row) => row.id === route.id)
-  const leads = data.leads.filter((row) => filter === 'all' || row.status === filter).sort((a, b) =>
+  const leads = data.leads.filter((row) => filter === 'all' || leadGroup(row.status) === filter).sort((a, b) =>
     b.created_at.localeCompare(a.created_at)
   )
   return (
@@ -1061,38 +1096,40 @@ function Leads(
               onChange={(event) => setFilter(event.target.value)}
             >
               <option value='all'>Все статусы</option>
-              {Object.entries(statusNames).map(([key, name]) => (
+              {Object.entries(leadGroupNames).map(([key, name]) => (
                 <option key={key} value={key}>{name}</option>
               ))}
             </select>
           </label>
         </div>
-        <ul className={styles.records}>
-          {leads.map((row) => (
+        <ul className={styles.records + ' ' + styles.leadRecords}>
+          {leads.map((row) => {
+            const customer = data.customers.find(customer => customer.id === row.customer_id)
+            return (
             <li key={row.id}>
-              <a
+              <div
                 className={styles.leadRow}
-                href={'#/leads/' + row.id}
                 aria-current={selected?.id === row.id ? 'true' : undefined}
               >
-                <div>
-                  <strong>{row.description}</strong>
-                  <span>{customerName(data, row.customer_id)}</span>
-                </div>
-                <span className={styles.badge} data-status={row.status}>
-                  {statusNames[row.status]}
+                <a href={'#/leads/' + row.id}>
+                  <strong>{customerName(data, row.customer_id)}</strong>
+                  {row.priority !== 'NORMAL' && <span data-priority={row.priority}>{priorityNames[row.priority]}</span>}
+                  {row.agreed_price !== null && <span>{new Intl.NumberFormat('ru', { style: 'currency', currency: 'BYN' }).format(row.agreed_price)}</span>}
+                </a>
+                {customer?.phone
+                  ? <a href={phoneHref(customer.phone)}>{customer.phone}</a>
+                  : <span>—</span>}
+                <span className={styles.leadComment} title={row.description}>{row.description}</span>
+                <time dateTime={row.created_at}>{date(row.created_at)}</time>
+                <span>{leadCategory(row)}</span>
+                <span>{leadSource(row)}</span>
+                <span className={styles.badge} data-status={leadGroup(row.status)}>
+                  {leadGroupNames[leadGroup(row.status)]}
                 </span>
-                <span data-priority={row.priority}>{priorityNames[row.priority]}</span>
-                <span>
-                  {row.agreed_price === null
-                    ? 'Цена не согласована'
-                    : new Intl.NumberFormat('ru', { style: 'currency', currency: 'BYN' }).format(
-                      row.agreed_price,
-                    )}
-                </span>
-              </a>
+              </div>
             </li>
-          ))}
+            )
+          })}
         </ul>
         {!leads.length && (
           <Empty
@@ -1101,14 +1138,20 @@ function Leads(
           />
         )}
       </section>
-      {selected && <LeadDetails key={selected.id} controller={controller} lead={selected} />}
+      {selected && <LeadDetails key={selected.id} controller={controller} lead={selected} data={data} />}
       {route.id && !selected && (
         <Notice alert>Заявка недоступна. Обновите список или выберите другую.</Notice>
       )}
     </>
   )
 }
-function LeadDetails({ controller, lead }: { controller: CrmController; lead: Lead }) {
+function LeadDetails(
+  { controller, lead, data }: { controller: CrmController; lead: Lead; data: Snapshot },
+) {
+  const customer = data.customers.find(row => row.id === lead.customer_id)
+  const consultation = data.conversations.find(row =>
+    row.id === lead.conversation_id && row.customer_id === lead.customer_id
+  )
   const [target, setTarget] = useState<LeadStatus | ''>('')
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState('')
@@ -1147,24 +1190,42 @@ function LeadDetails({ controller, lead }: { controller: CrmController; lead: Le
     <section className={styles.panel}>
       <div className={styles.panelHeading}>
         <h2>Карточка заявки</h2>
-        <span className={styles.badge}>{statusNames[lead.status]}</span>
+        <span className={styles.badge}>{leadGroupNames[leadGroup(lead.status)]}</span>
       </div>
       <div className={styles.detailBody}>
         <p className={styles.description}>{lead.description}</p>
         <dl className={styles.facts}>
+          <div><dt>Клиент</dt><dd>{customerName(data, lead.customer_id)}</dd></div>
+          <div><dt>Дата заявки</dt><dd>{date(lead.created_at)}</dd></div>
+          <div><dt>Источник</dt><dd>{leadSource(lead)}</dd></div>
+          {customer?.phone && (
           <div>
+            <dt>Телефон клиента</dt>
+            <dd><a href={phoneHref(customer.phone)}>{customer.phone}</a></dd>
+          </div>
+          )}
+          <div>
+            <dt>Категория услуги</dt>
+            <dd>{leadCategory(lead)}</dd>
+          </div>
+          {lead.priority !== 'NORMAL' && <div>
             <dt>Приоритет</dt>
             <dd>{priorityNames[lead.priority]}</dd>
-          </div>
-          <div>
+          </div>}
+          {lead.scheduled_at && <div>
             <dt>Дата работ</dt>
-            <dd>{lead.scheduled_at ? date(lead.scheduled_at) : 'Не назначена'}</dd>
-          </div>
-          <div>
+            <dd>{date(lead.scheduled_at)}</dd>
+          </div>}
+          {lead.completed_at && <div>
             <dt>Завершение</dt>
-            <dd>{lead.completed_at ? date(lead.completed_at) : 'Не завершена'}</dd>
-          </div>
+            <dd>{date(lead.completed_at)}</dd>
+          </div>}
         </dl>
+        {consultation && (
+          <a className={styles.related} href={'#/dialogs/' + encodeURIComponent(consultation.id)}>
+            Открыть связанную консультацию
+          </a>
+        )}
         {transitions[lead.status].length
           ? (
             <form
@@ -1181,7 +1242,9 @@ function LeadDetails({ controller, lead }: { controller: CrmController; lead: Le
                   >
                     <option value=''>Выберите переход</option>
                     {transitions[lead.status].map((key) => (
-                      <option key={key} value={key}>{statusNames[key]}</option>
+                      <option key={key} value={key}>
+                        {leadGroupNames[leadGroup(key)]}{leadGroup(key) !== key ? ' · ' + statusNames[key] : ''}
+                      </option>
                     ))}
                   </select>
                 </label>
