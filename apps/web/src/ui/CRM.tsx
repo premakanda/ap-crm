@@ -698,6 +698,26 @@ function Composer(
             }[suggestion.category]} · Приоритет: {priorityNames[suggestion.priority]}
           </p>
           <p>{suggestion.suggestedReply}</p>
+          {suggestion.sources?.length
+            ? (
+              <>
+                <p>
+                  <strong>Источники ответа</strong>
+                </p>
+                <ul aria-label='Источники ответа'>
+                  {suggestion.sources.map((source) => (
+                    <li key={source.documentId + ':' + source.chunkIndex}>
+                      {source.title} · {source.sourceKey} · фрагмент {source.chunkIndex + 1}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )
+            : (
+              <p className={styles.muted}>
+                Подходящих источников в базе знаний нет. Требуется уточнение.
+              </p>
+            )}
           <p className={styles.muted}>
             Проверьте предложение. Данные CRM не изменены, сообщение не отправлено.
           </p>

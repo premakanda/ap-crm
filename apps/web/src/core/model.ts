@@ -75,6 +75,7 @@ export interface AISuggestion {
   category: 'HEATING' | 'WATER_SUPPLY' | 'SEWERAGE' | 'PLUMBING_FIXTURES' | 'OTHER' | 'UNKNOWN'
   priority: 'NORMAL' | 'HIGH' | 'URGENT'
   suggestedReply: string
+  sources: { documentId: string; sourceKey: string; title: string; chunkIndex: number }[]
 }
 export type Connection = 'connecting' | 'online' | 'offline'
 export interface CrmApi {

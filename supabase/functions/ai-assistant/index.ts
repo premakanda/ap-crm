@@ -6,6 +6,9 @@ import { MockAIProvider } from "../_shared/infrastructure/mock-ai-provider.ts";
 import { SupabaseAIReader } from "../_shared/infrastructure/supabase-ai-reader.ts";
 import { SupabaseRepositories } from "../_shared/infrastructure/supabase-repositories.ts";
 import { BackendError } from "../_shared/domain/errors.ts";
+import { SearchKnowledge } from "../_shared/application/knowledge.ts";
+import { MockEmbeddingProvider } from "../_shared/infrastructure/mock-embedding-provider.ts";
+import { SupabaseKnowledgeSearch } from "../_shared/infrastructure/supabase-knowledge-search.ts";
 const url = Deno.env.get("SUPABASE_URL");
 const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
@@ -14,7 +17,11 @@ const options = { auth: { persistSession: false, autoRefreshToken: false } };
 const auth = createClient(url, anonKey, options);
 const server = createClient(url, serviceKey, options);
 const staff = new SupabaseRepositories(server);
-const useCase = new SuggestReply(new SupabaseAIReader(server), new MockAIProvider());
+const useCase = new SuggestReply(
+  new SupabaseAIReader(server),
+  new MockAIProvider(),
+  new SearchKnowledge(new SupabaseKnowledgeSearch(server), new MockEmbeddingProvider()),
+);
 Deno.serve(browserCors(aiAssistantHandler({
   authenticate: async (token) => {
     const { data, error } = await auth.auth.getUser(token);

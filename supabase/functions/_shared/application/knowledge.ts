@@ -96,7 +96,7 @@ export class ImportKnowledge {
 }
 export class SearchKnowledge {
   constructor(
-    private readonly store: KnowledgeStore,
+    private readonly store: Pick<KnowledgeStore, "search">,
     private readonly provider: EmbeddingProvider,
   ) {
     requireProvider(provider);

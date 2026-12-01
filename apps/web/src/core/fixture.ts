@@ -37,6 +37,7 @@ export function fixture() {
       category: 'UNKNOWN' as const,
       priority: 'NORMAL' as const,
       suggestedReply: 'Уточните, пожалуйста, какие работы требуются.',
+      sources: [],
     })),
     session: vi.fn(async () => user),
     onAuth: (listener) => {

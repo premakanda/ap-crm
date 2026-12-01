@@ -3,7 +3,14 @@ import type { AIProvider, AISuggestion } from "../application/ai-assistant.ts";
 // Deliberately no SDK, fetch, environment keys, or external provider selection.
 export class MockAIProvider implements AIProvider {
   generate(prompt: string): Promise<string> {
-    const text = prompt.toLowerCase();
+    const marker = "\nDATA_JSON:\n";
+    const offset = prompt.indexOf(marker);
+    const context = offset < 0
+      ? { messages: [], knowledge: [] }
+      : JSON.parse(prompt.slice(offset + marker.length));
+    const text = context.messages.map((row: { content: string }) => row.content).join(" ")
+      .toLowerCase();
+    const excerpt = context.knowledge[0]?.content?.slice(0, 500);
     const category: AISuggestion["category"] = /отоплен|радиатор/.test(text)
       ? "HEATING"
       : /канализац|засор/.test(text)
@@ -14,11 +21,14 @@ export class MockAIProvider implements AIProvider {
       ? "WATER_SUPPLY"
       : "UNKNOWN";
     return Promise.resolve(JSON.stringify({
-      summary: "Клиент обратился по поводу сантехнических работ. Необходимо уточнить детали.",
+      summary: excerpt
+        ? "Для обращения найден синтетический справочный фрагмент. Детали нужно уточнить."
+        : "Обращение требует уточнения.",
       category,
       priority: /авари|затоп/.test(text) ? "URGENT" : "NORMAL",
-      suggestedReply:
-        "Здравствуйте! Уточните, пожалуйста, какие работы требуются и что сейчас происходит с системой. Сотрудник проверит детали и обсудит с вами дальнейшие действия.",
+      suggestedReply: excerpt
+        ? `В учебной базе знаний найден фрагмент: «${excerpt}». Уточните, пожалуйста, детали задачи. Цены и условия работ необходимо подтвердить у сотрудника.`
+        : "Подходящих сведений нет. Уточните, пожалуйста, задачу; цены и условия необходимо подтвердить у сотрудника.",
     }));
   }
 }

@@ -1,6 +1,6 @@
 # C4 Component — Backend
 
-Диаграмма раскрывает контейнер Edge Functions до Sprint 07. Дополнительно к CRM/Telegram endpoints реализован ai-assistant с локальным MockProvider. Внешний AI не подключён; live webhook отключён.
+Диаграмма раскрывает контейнер Edge Functions до Sprint 09. Дополнительно к CRM/Telegram endpoints реализован ai-assistant с локальным MockProvider. Внешний AI не подключён; live webhook отключён.
 
 ```mermaid
 C4Component
@@ -30,6 +30,9 @@ C4Component
         Component(aiCase, "SuggestReply", "Application", "One template, AIProvider/read ports and strict JSON validation")
         Component(aiRead, "SupabaseAIReader", "Infrastructure", "Last ten messages, read only")
         Component(aiMock, "MockAIProvider", "Infrastructure", "Deterministic local JSON, no external network")
+        Component(aiSearch, "SearchKnowledge", "Application", "Pinned Mock embeddings, cosine Top-3")
+        Component(aiEmbedding, "MockEmbeddingProvider", "Infrastructure", "mock-fnv1a-32-v1, 32 dimensions")
+        Component(aiRpc, "SupabaseKnowledgeSearch", "Infrastructure", "Server-only public.search_knowledge RPC")
     }
     Rel(caller, http, "POST create-lead", "JWT and JSON")
     Rel(root, http, "Injects authentication and use case")
@@ -65,6 +68,10 @@ C4Component
     Rel(aiRead, aiCase, "Implements conversation reader port")
     Rel(aiMock, aiCase, "Implements AIProvider port")
     Rel(aiRead, db, "Reads bounded context", "PostgREST")
+    Rel(aiCase, aiSearch, "Retrieves context, filters distance, appends actual sources")
+    Rel(aiEmbedding, aiSearch, "Implements embedding port")
+    Rel(aiRpc, aiSearch, "Implements read-only search port")
+    Rel(aiRpc, db, "Cosine Top-3 under service_role", "Supabase RPC")
 ```
 
 Application → contracts отражает зависимости исходного кода, repo → Data API — поток исполнения. Domain и Application не импортируют инфраструктуру. В момент выполнения внедрённый repository обращается к PostgreSQL.

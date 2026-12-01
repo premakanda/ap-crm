@@ -1,6 +1,6 @@
 # C4 Component — Frontend
 
-Реализация Sprint 05 с минимальным AI-помощником Sprint 07. [ADR-009](../adr/009-frontend-auth-and-realtime.md) описывает CRM, [ADR-010](../adr/010-ai-assistant-mock.md) — Mock-предложения без автоматических действий.
+Реализация Sprint 05 с Mock AI Sprint 07 и минимальным RAG Sprint 09. [ADR-009](../adr/009-frontend-auth-and-realtime.md) описывает CRM, [ADR-010](../adr/010-ai-assistant-mock.md) — Mock-предложения без автоматических действий.
 
 ```mermaid
 C4Component
@@ -30,3 +30,5 @@ C4Component
 ```
 
 Core не импортирует React или SDK. UI не создаёт SDK client и не пишет напрямую в таблицы. Защита маршрута обеспечивает UX; доступ к данным проверяют RLS и сервер. Полная диаграмма контейнеров: [C4](c4.md).
+
+Sprint 09: тот же ai-assistant возвращает sources, UI показывает их текстовым списком; подтверждение переноса/отправки сохранено. Новых UI/API компонентов нет. [ADR-012](../adr/012-minimal-mock-rag.md).

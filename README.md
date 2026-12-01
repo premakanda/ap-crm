@@ -84,6 +84,10 @@ Integration test создаёт одну временную БД, применя
 
 ## Документация
 
+Sprint 09 расширяет тот же AI-помощник минимальным RAG: Mock-вектор запроса → server-only Supabase RPC → Top-3 → существующий Prompt/MockAIProvider. UI показывает фактические источники; при отсутствии подходящих фрагментов — уточнение без генерации фактов. Перенос/отправка по-прежнему ручные. Применены локальные миграции 005/006 и импортированы только 4 synthetic документа; повторный импорт безопасен. [ADR-012](docs/adr/012-minimal-mock-rag.md).
+
+Новая функция public.search_knowledge доступна только service_role, browser вызывает лишь прежний защищённый ai-assistant. Без нового endpoint/UI, внешних AI и дополнительных зависимостей. Порог cosine distance 0.55 — демонстрационный для Mock, не оценка качества. Точечные команды и результаты — [Sprint 09 Self Review](docs/reviews/sprint-09-review.md).
+
 Sprint 07 добавляет тестовый AI-помощник в диалоге: генерация через защищённый `ai-assistant`, только локальный MockProvider. «Вставить в ответ» переносит черновик для редактирования; отправка остаётся отдельным ручным действием. Использовать синтетические сообщения. Внешних AI API и ключей нет. Решение: [ADR-010](docs/adr/010-ai-assistant-mock.md).
 
 Точечная проверка: `npm run typecheck`; из `supabase/functions` — `../../.tools/deno/deno.exe check ai-assistant/index.ts tests/ai-unit.test.ts` и `../../.tools/deno/deno.exe test tests/ai-unit.test.ts`; из корня — `npm exec --workspace @aquaprema/web -- vitest run src/ui/ai-assistant.test.tsx`. DENO_DIR должен указывать на корневой `.deno-cache`, как в стандартном backend runner. Локальный `functions serve` запускает новую функцию вместе с остальными, без новых env-настроек. Полный прогон в Sprint 07 не требуется.
