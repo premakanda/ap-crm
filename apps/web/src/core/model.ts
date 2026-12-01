@@ -70,8 +70,15 @@ export interface Reply {
   deliveryStatus: 'PENDING' | 'SENT' | 'FAILED'
   externalMessageId: string | null
 }
+export interface AISuggestion {
+  summary: string
+  category: 'HEATING' | 'WATER_SUPPLY' | 'SEWERAGE' | 'PLUMBING_FIXTURES' | 'OTHER' | 'UNKNOWN'
+  priority: 'NORMAL' | 'HIGH' | 'URGENT'
+  suggestedReply: string
+}
 export type Connection = 'connecting' | 'online' | 'offline'
 export interface CrmApi {
+  suggestReply(input: { conversationId: string }): Promise<AISuggestion>
   session(): Promise<User | null>
   onAuth(listener: (user: User | null) => void): () => void
   signIn(email: string, password: string): Promise<void>

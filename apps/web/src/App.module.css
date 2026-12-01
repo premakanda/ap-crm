@@ -394,6 +394,18 @@
   padding: 16px;
   border-top: 1px solid #e0e9e7;
 }
+.aiSuggestion {
+  margin: 16px 0;
+  padding: 16px;
+  border: 1px solid #cbdada;
+  border-radius: 5px;
+  background: #f3f8f8;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.aiSuggestion p {
+  margin: 0 0 12px;
+}
 .composerActions {
   display: flex;
   flex-wrap: wrap;

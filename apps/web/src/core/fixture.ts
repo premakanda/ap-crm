@@ -32,6 +32,12 @@ export function fixture() {
   let change = () => {}
   let connection: (value: Connection) => void = () => {}
   const api: CrmApi = {
+    suggestReply: vi.fn(async () => ({
+      summary: 'Синтетическое обращение',
+      category: 'UNKNOWN' as const,
+      priority: 'NORMAL' as const,
+      suggestedReply: 'Уточните, пожалуйста, какие работы требуются.',
+    })),
     session: vi.fn(async () => user),
     onAuth: (listener) => {
       auth = listener

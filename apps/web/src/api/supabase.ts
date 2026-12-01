@@ -184,5 +184,6 @@ export function supabaseApi(url: string, key: string): CrmApi {
     },
     createLead: (input) => command('create-lead', input),
     changeLead: (input) => command('change-lead-status', input),
+    suggestReply: (input) => command('ai-assistant', input),
   }
 }

@@ -1,6 +1,6 @@
 # C4 Component — Frontend
 
-Фактическая реализация Sprint 05. [ADR-009](../adr/009-frontend-auth-and-realtime.md) описывает компромиссы.
+Реализация Sprint 05 с минимальным AI-помощником Sprint 07. [ADR-009](../adr/009-frontend-auth-and-realtime.md) описывает CRM, [ADR-010](../adr/010-ai-assistant-mock.md) — Mock-предложения без автоматических действий.
 
 ```mermaid
 C4Component
@@ -16,7 +16,7 @@ C4Component
     Container(auth, "Supabase Auth", "Auth", "Проверка пользователя и сессии")
     Container(rest, "Data API", "PostgREST", "Чтение в рамках RLS")
     Container(rt, "Realtime", "WebSocket", "Изменения conversations/messages")
-    Container(edge, "Edge Functions", "Deno", "create-lead, change-lead-status, send-message")
+    Container(edge, "Edge Functions", "Deno", "create-lead, change-lead-status, send-message, ai-assistant Mock")
     Rel(staff, root, "Входит")
     Rel(root, ui, "Открывает после проверки доступа")
     Rel(root, core, "Создаёт и подписывается на состояние")

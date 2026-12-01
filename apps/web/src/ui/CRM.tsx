@@ -10,7 +10,15 @@ import {
   statusNames,
   transitions,
 } from '../core/model'
-import type { Conversation, Lead, LeadStatus, Message, Route, Snapshot } from '../core/model'
+import type {
+  AISuggestion,
+  Conversation,
+  Lead,
+  LeadStatus,
+  Message,
+  Route,
+  Snapshot,
+} from '../core/model'
 import { pendingKey, readPending, reservePending } from '../core/pending'
 import type { Pending } from '../core/pending'
 import styles from '../App.module.css'
@@ -598,6 +606,10 @@ function Composer(
   const [failure, setFailure] = useState(initial.error)
   const sending = useRef(false)
   const [resultStatus, setResultStatus] = useState<Message['delivery_status']>(null)
+  const [suggestion, setSuggestion] = useState<AISuggestion | null>(null)
+  const [aiBusy, setAiBusy] = useState(false)
+  const [aiError, setAiError] = useState('')
+  const aiLock = useRef(false)
   const known = pending
     ? state.data.messages.find((row) => row.id === pending.requestId)?.delivery_status
     : null
@@ -605,6 +617,21 @@ function Composer(
   const unresolved = Boolean(pending && status !== 'SENT' && status !== 'FAILED')
   const available = conversation.channel === 'TELEGRAM' &&
     /^[1-9][0-9]*$/.test(conversation.external_chat_id || '') && conversation.status !== 'CLOSED'
+  const suggest = async () => {
+    if (aiLock.current || sending.current || unresolved) return
+    aiLock.current = true
+    setAiBusy(true)
+    setAiError('')
+    setSuggestion(null)
+    try {
+      setSuggestion(await controller.suggestReply({ conversationId: conversation.id }))
+    } catch (error) {
+      setAiError(errorText(error))
+    } finally {
+      aiLock.current = false
+      setAiBusy(false)
+    }
+  }
   const send = async (event: FormEvent) => {
     event.preventDefault()
     if (sending.current || busy || unresolved || !content.trim()) return
@@ -641,6 +668,53 @@ function Composer(
         void send(event)
       }}
     >
+      <div className={styles.actions}>
+        <button
+          type='button'
+          className={styles.secondary}
+          disabled={aiBusy || busy || unresolved}
+          onClick={() => {
+            void suggest()
+          }}
+        >
+          {aiBusy ? 'Готовим предложение…' : 'AI-помощник'}
+        </button>
+        <span className={styles.muted}>Тестовый режим · без внешнего AI</span>
+      </div>
+      {aiError && <Notice alert>{aiError}</Notice>}
+      {suggestion && (
+        <section className={styles.aiSuggestion} aria-label='Предложение AI' aria-live='polite'>
+          <p>
+            <strong>Кратко:</strong> {suggestion.summary}
+          </p>
+          <p>
+            Категория: {{
+              HEATING: 'Отопление',
+              WATER_SUPPLY: 'Водоснабжение',
+              SEWERAGE: 'Канализация',
+              PLUMBING_FIXTURES: 'Сантехника',
+              OTHER: 'Другое',
+              UNKNOWN: 'Нужно уточнить',
+            }[suggestion.category]} · Приоритет: {priorityNames[suggestion.priority]}
+          </p>
+          <p>{suggestion.suggestedReply}</p>
+          <p className={styles.muted}>
+            Проверьте предложение. Данные CRM не изменены, сообщение не отправлено.
+          </p>
+          <button
+            type='button'
+            className={styles.secondary}
+            disabled={!available || busy || unresolved || Boolean(initial.error)}
+            onClick={() => {
+              if (!sending.current && !unresolved && available) {
+                setContent(suggestion.suggestedReply)
+              }
+            }}
+          >
+            {content.trim() ? 'Заменить текст ответа' : 'Вставить в ответ'}
+          </button>
+        </section>
+      )}
       {!available
         ? <Notice>Ответ недоступен: диалог закрыт или подключение канала не готово.</Notice>
         : (

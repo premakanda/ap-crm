@@ -61,6 +61,10 @@ CLI скачает образы при первом запуске. Конфиг
 
 ## Документация
 
+Sprint 07 добавляет тестовый AI-помощник в диалоге: генерация через защищённый `ai-assistant`, только локальный MockProvider. «Вставить в ответ» переносит черновик для редактирования; отправка остаётся отдельным ручным действием. Использовать синтетические сообщения. Внешних AI API и ключей нет. Решение: [ADR-010](docs/adr/010-ai-assistant-mock.md).
+
+Точечная проверка: `npm run typecheck`; из `supabase/functions` — `../../.tools/deno/deno.exe check ai-assistant/index.ts tests/ai-unit.test.ts` и `../../.tools/deno/deno.exe test tests/ai-unit.test.ts`; из корня — `npm exec --workspace @aquaprema/web -- vitest run src/ui/ai-assistant.test.tsx`. DENO_DIR должен указывать на корневой `.deno-cache`, как в стандартном backend runner. Локальный `functions serve` запускает новую функцию вместе с остальными, без новых env-настроек. Полный прогон в Sprint 07 не требуется.
+
 - [Контекст проекта и передача работы](docs/project-context.md)
 
 - [Требования и открытые вопросы](docs/requirements.md)

@@ -1,6 +1,6 @@
 # AquaPrema CRM — Project Context / Handoff
 
-**Актуальность:** 30.11.2026, после реализации Sprint 03, исправлений IR-301 / IR-302 и разрешения владельца актуализировать контекст, выполнить commit и push.
+**Актуальность:** 01.12.2026. Sprint 05 — APPROVED владельцем, IR-501–IR-503 приняты. Sprint 06 — APPROVED владельцем. Sprint 07 Minimal MVP принят владельцем; разрешены commit/push Sprint 06–07 в main.
 **Назначение:** перенос контекста в новый чат ChatGPT или новую сессию Codex; краткая навигация по проекту. Рекомендуемое место в репозитории: `docs/project-context.md`.
 
 > Это снимок состояния и согласованных решений, а не замена исходному коду, требованиям, ADR и отчётам. Перед реализацией сверяйся с актуальным репозиторием. Не считай запланированное реализованным. Не начинай следующий спринт без отдельного согласования владельца.
@@ -22,190 +22,62 @@ AquaPrema CRM — внутренняя CRM сантехнической комп
 
 ## 3. Состояние на момент передачи
 
-| Элемент | Статус |
-|---|---|
-| Sprint 00 — Project Foundation | Независимое ревью #02: APPROVED, IR-001–IR-004 закрыты, блокирующих замечаний нет |
-| Git commit / push Sprint 00 | Коммит `8dcc11538cc2e224917d2b66fe97b83f880e7aaa` в main, отправлен в origin/main по разрешению владельца |
-| Sprint 01 — Local Infrastructure | Реализован с исправлениями IR-101–IR-104, результат зафиксирован по разрешению владельца |
-| Git commit / push Sprint 01 | Коммит `6c2a9aa0a237aaab058b5d04a642cb2703b523dd` в main, отправлен в origin/main |
-| Sprint 02 — Database & Data Modeling | APPROVED по сообщению владельца 30.11.2026. IR-201 и IR-202 закрыты. IR-203 выполнен текущей актуализацией после приёмки |
-| Git commit / push Sprint 02 | Локальный коммит `adda594` в main; отправляется вместе с Sprint 03 по текущему разрешению владельца |
-| Sprint 03 — Backend & Clean Architecture | Реализован, независимое ревью выявило IR-301 / IR-302, исправления и повторный Self Review выполнены. Владелец разрешил актуализацию контекста и commit/push; отдельный независимый повторный запуск тестов не заявляется |
-| Git commit / push Sprint 03 | Фиксируется вместе с этой редакцией контекста в main по разрешению владельца. Итоговый hash и результат push сверять с Git, не с историческим снимком отчёта |
-| Следующий этап | Sprint 04 — Telegram Integration. Планирование и реализация только по отдельному заданию |
-| Прикладные сценарии CRM | Реализованы в Backend; опубликован только защищённый create-lead |
-| Telegram, Auth UI, AI, RAG | Запланированы |
-
-Последний пакет Sprint 03 после исправлений — `aquaprema-crm-sprint-03-review.zip` в корне проекта, 63 файла, 173 510 байт на момент упаковки. Состав, распаковка, побайтовое соответствие исходникам и отсутствие распространённых шаблонов секретов проверены. Этот контекст обновлён после упаковки, поэтому при передаче ZIP приложите текущую редакцию отдельно. Подробности — в [отчёте Sprint 01](reviews/sprint-01-review.md), [отчёте Sprint 02](reviews/sprint-02-review.md) и [отчёте Sprint 03](reviews/sprint-03-review.md). Их Git Status и предварительные вердикты являются историческими снимками Self Review до текущего разрешения на commit/push.
-
-Реализованы стартовый React/Vite экран, TypeScript/ESLint/Vitest, smoke test, локальный Supabase, защищённые инфраструктурные команды с семью регрессионными тестами, семь CRM-таблиц, две миграции, RLS, синтетический seed, pgTAP и runner воспроизводимости. Sprint 03 добавил серверные use cases, репозитории, первую Edge Function, C4 Component и ADR-007. Telegram, AI и GitHub Actions остаются запланированными.
-
-### Проверки и ограничения ревью
-
-- В первичном прогоне Sprint 01 прошли `npm ci`, `npm run check`, `npm run build`, `npm audit` с 0 известных уязвимостей на момент проверки. Chrome 375/1440 px проверен без горизонтальной прокрутки.
-- После IR-101–IR-104 повторно прошли `npm run check` и `npm run build`. Smoke test 1/1, инфраструктурные тесты 7/7. Проверены C4 Context, Container и Deployment в Mermaid.
-- Реальный цикл start/status/stop/start прошёл. После рестарта доступны PostgreSQL, Data API, Auth, Studio, Mailpit, Realtime WebSocket и HTTP Edge Runtime на внутреннем 8081.
-- IR-101 — причиной прежней недоступности HTTP был неверный порт проверки 9000. Фактический порт Runtime — 8081. В Sprint 03 исполнение create-lead через gateway подтверждено реальными HTTP-тестами с user JWT, включая ответы 201 для ADMIN и MANAGER.
-- IR-102 — до CLI проверяются локальный context, effective endpoint с учётом DOCKER_HOST/DOCKER_CONTEXT, Linux Engine и порты существующих контейнеров, включая остановленные. При нарушении после старта останавливаются только новые контейнеры попытки, volumes сохраняются.
-- IR-103 — README ссылается на контекст, AGENTS закрепляет чтение до спринта, актуализацию после приёмки и Self Review с полным ZIP.
-- IR-104 — перенос выполнен в Sprint 03: с разрешения владельца установлен portable Deno 2.9.8 в .tools/deno, системный PATH не менялся.
-- Запущенные для проверки контейнеры остановлены, оба ожидаемых тома и сеть сохранены. Проверка с другого устройства и бизнес-подписки Realtime не выполнялись. При потере связи с Docker во время cleanup остановку нужно подтвердить после восстановления Engine.
-- В Sprint 02 после исправлений прошли 129 SQL-проверок на каждой из четырёх новых изолированных БД и на основной локальной CRM-БД. Check и build прошли. Владелец принял 129/129 SQL-тестов по отчёту, 7/7 инфраструктурных тестов независимо подтверждены. Не приписывать SQL-тестам независимый повторный запуск.
-- IR-201 закрыт новой миграцией closed_at и 12 дополнительными pgTAP-проверками. IR-202 закрыт явным --cleanup с проверкой точных name/OID текущего процесса. Исходные 12 БД сохранены, default-запуск оставил ещё две, cleanup-запуск удалил только свою пару.
-- После проверок Sprint 02 стек остановлен, БД и volumes сохранены. Поиск шаблонов секретов совпадений не дал, но не гарантирует отсутствия всех возможных форматов секретов.
-- Финальный прогон исправлений Sprint 03: backend:check, backend:lint, backend:fmt, backend:test, backend:test:integration, npm run check и npm run build — все exit 0. Unit 10/10, integration 3/3, frontend smoke 1/1, infra 7/7. Все 49 пар статусов Lead проверены unit-тестом.
-- IR-301: priority проверяется строго как строка NORMAL/HIGH/URGENT или отсутствующее поле. 16 неверных значений возвращают 400 без вызова Use Case; отрицательные случаи повторены через реальный endpoint.
-- IR-302: ID фикстур выделяются до записей, очистка охватывает setup и assertions, проверяет каждое удаление и продолжает после сбоев. Ошибки агрегируются без сырых SDK-деталей. Unit fault injection и PostgreSQL-тест намеренных ошибок прошли. IR-303 — контекст актуализирован сейчас по разрешению владельца.
-- После integration осталось 4 клиента, 4 диалога, 12 сообщений, 5 заявок, 2 профиля и 2 Auth-users — исходный синтетический набор. functions serve и локальный стек остановлены, данные и volumes сохранены. SQL и frontend в Sprint 03 не менялись. Последний test:db -- --cleanup прошёл до review fixes: по 129 assertions на двух изолированных БД; после fixes SQL повторно не запускался.
-- Сохраняется P3 deprecation warning punycode из транзитивных зависимостей SDK. Gateway может вернуть собственный формат 401 до handler; единая форма приложения применяется после входа в handler. Production-проверки не выполнялись.
-
-## 4. Технологии и локальная конфигурация
-
-Фактическая основа Sprint 00 (версии из отчёта и lockfile, не утверждение о последних доступных версиях): Node 22.20.0, npm 10.9.3, Git 2.48.1.windows.1, Docker 28.0.1, Supabase CLI 3.4.0 через npx. React/React DOM 19.3.1, TypeScript 5.9.3, Vite 7.3.8, ESLint 10.15.0, Vitest 4.1.12, jsdom 27.4.0. Проверять фактическое окружение перед изменениями. Не обновлять зависимости автоматически.
-
-- Frontend: React SPA, TypeScript, Vite, CSS Modules, Mobile First. npm workspaces (один workspace `apps/web`). Без Nx/Turborepo.
-- Backend (целевой): Supabase Edge Functions, TypeScript, Deno / Edge Runtime; отдельный Node.js/Fastify/NestJS сервер пока не нужен.
-- Database: PostgreSQL 17 локально, SQL migrations, транзакции, RLS; позднее pgvector.
-- Auth/Realtime: Supabase Auth, JWT, RBAC, RLS, PostgREST Data API, WebSocket. Критические изменения проходят через предусмотренные серверные сценарии; чтение из браузера только с проверенными правами.
-- Интеграции: Telegram webhook, проверка секрета, идемпотентность, обработка ошибок доставки; будущий Website API и Instagram Adapter.
-- AI: заменяемый `AIProvider`, первоначально `MockAIProvider`; Structured Outputs, Prompt Engineering, embeddings, RAG, затем инструменты и оркестрация. OpenAI — кандидат, Jev — необязательный эксперимент; production-провайдер не утверждён.
-- Backend: Deno CLI 2.9.8, Deno Test, SDK npm:@supabase/supabase-js@2.49.8, зависимости закреплены в supabase/functions/deno.lock. .tools и .deno-cache игнорируются. Локальный Edge Runtime имеет собственный runtime.
-- Планируемые инструменты: Zod по необходимости, Playwright, GitHub Actions, Vercel/Supabase для будущего развёртывания. Не считать их уже настроенными.
-
-### Локальные команды и адреса
-
-```sh
-npm ci
-npm run dev
-npm run check
-npm run test:infra
-npm run test:db
-npm run test:db -- --cleanup
-npm run build
-npm audit
-npm run backend:check
-npm run backend:lint
-npm run backend:fmt
-npm run backend:test
-npm run backend:test:integration
-```
-
-Vite: `http://127.0.0.1:5173`. Стартовый экран работает без `.env` и Supabase. На Windows при блокировке npm.ps1 использовать `npm.cmd` и `npx.cmd`.
-
-При работающем Docker Engine с Linux-контейнерами:
-
-```sh
-docker info
-npm run infra:start
-npm run infra:status
-npm run infra:stop
-```
-
-Фактический конфиг — `supabase/config.jsonc`, формат и содержимое сохранены. Docker context — `desktop-linux`, Linux Engine 28.0.1. Команды `infra:*` вызывают CLI 3.4.0 через `scripts/infra.mjs`. Поддерживаются локальные named pipe / Unix socket endpoints, удалённые SSH/TCP endpoints отклоняются.
-
-| Сервис | Фактическая доступность |
+| Этап | Подтверждённое состояние |
 | --- | --- |
-| API Gateway Kong | 127.0.0.1:54321 → внутренний 8000 |
-| PostgreSQL 17.12 | 127.0.0.1:54322 → 5432 |
-| Studio | 127.0.0.1:54323 → 3000 |
-| Mailpit, просмотр локальных писем | 127.0.0.1:54324 → 8025 |
-| Data API PostgREST | Внутренний 3000 через gateway |
-| Auth | Внутренний 9999 через gateway |
-| Realtime | Внутренний 4000, WebSocket через gateway проверен |
-| Postgres Meta | Внутренний 8080 |
-| Edge Runtime | Внутренний HTTP 8081, на Windows не опубликован |
+| Sprint 00 / 01 | Foundation и Local Infrastructure сохранены в main: 8dcc115 / 6c2a9aa |
+| Sprint 02 / 03 | Database и Backend, исправления IR-201/202 и IR-301/302 сохранены; commits adda594 / 16a6daf |
+| Sprint 04 / 04.1 | Telegram и согласованный live E2E реализованы, IR-401/402 и IR-411–413 исправлены; commit 3274f7c |
+| Sprint 05 | APPROVED владельцем 01.12.2026. UI/Auth/Realtime — 66b5a1e; Final Fixes IR-501–IR-503 — 3037914e36d59150805b03c71397e3424fcc629d |
+| Проверка Git перед Sprint 06 | main и origin/main совпадают на 3037914; git fetch origin main exit 0, divergence 0/0, исходное дерево чистое |
+| Sprint 06 | APPROVED владельцем: выборочный Security Review, 6 unit + 1 integration + 37 RLS assertions; P0/P1 не обнаружены. Документация включается в текущую разрешённую фиксацию |
+| Sprint 07 | Принят владельцем 01.12.2026: локальный Mock AI-помощник, 4 backend + 2 UI tests, frontend/Deno typecheck и HTTP 401/200 smoke |
+| Текущий этап | Разрешённая фиксация Sprint 06–07 в main. Итоговый hash и push сверять с Git |
+| Будущие этапы | Внешний AI, RAG, Instagram, production и сайт не реализованы. Sprint 08 — только по отдельному заданию |
 
-Все девять контейнеров используют bridge-сеть `ap-crm-local` с `com.docker.network.bridge.host_binding_ipv4=127.0.0.1`. Опубликованные Docker-порты проверены и ограничены loopback. SMTP 1025 и POP3 1110 Mailpit на Windows не опубликованы. Shadow DB 54320 и inspector 8083 зарезервированы конфигурацией, при обычном старте не опубликованы.
+Результаты ранее выполненных проверок: Sprint 05 — frontend 18, infra 7, Telegram Live mocks 14, Backend unit 18, integration 4; SQL 167 assertions на каждой из двух изолированных БД. Final Fixes — 16 точечных регрессий и frontend typecheck, плюс 6 выбранных существующих сценариев. Это исторические результаты, а не новый прогон Sprint 06. Подробности — [Sprint 05](reviews/sprint-05-review.md).
 
-Постоянные тома — `supabase_db_ap-crm` и `supabase_edge_runtime_ap-crm`. PostgreSQL монтирует свой том в `/var/lib/postgresql/data`. При functions serve CLI монтирует исходники функций и собственные runtime-зависимости; состав mounts зависит от режима запуска, см. Deployment Diagram. Основная CRM-БД и исходные тестовые БД сохранены, volumes не удалялись. Явный cleanup удалял только временную пару своего процесса, как описано ниже.
+В Sprint 06 по заданию владельца использовались существующие тесты, проверяет только критические границы доступа. Запрещены полный npm check, npm ci, build, полный pgTAP и browser E2E без необходимости. Эти ограничения имеют приоритет над стандартным полным прогоном AGENTS. Новые зависимости, рефакторинг, ngrok, настоящий бот, commit/push и следующий спринт не разрешались этим заданием. Текущее разрешение владельца на commit/push Sprint 06–07 получено после приёмки.
 
-Auth signup и anonymous sign-in выключены, автоматический seed выключен. Storage и Analytics выключены. Realtime и Edge Runtime включены. Локальная CRM-БД содержит семь бизнес-таблиц и синтетический seed с двумя Auth-идентичностями без паролей.
+Live-тест Sprint 04.1 ранее подтвердил Telegram → PostgreSQL → ответ в собственном тестовом чате. Webhook и туннель после него отключены; в текущем спринте не запускать их. Локальный CRM-стек ранее оставлен работающим по запросу владельца. Его наличие не означает внешнюю публикацию.
 
-### Фактическая схема PostgreSQL после Sprint 02
+## 4. Технологии, инфраструктура и схема
 
-| Таблица | Назначение и основные связи |
-| --- | --- |
-| customers | Клиент, имя и телефон необязательны |
-| customer_channels | FK customer_id, идентификатор подключения integration_key и внешний пользователь |
-| conversations | FK customer_id, канал и подключение, внешний chat ID, статус, closed_at |
-| messages | Составной FK conversation_id + channel, опциональный FK author_profile_id, направление, автор, текст, внешний ID и delivery_status |
-| leads | FK customer_id, опциональный FK assigned_to на profiles, статус, приоритет, параметры услуги, стоимость, scheduled_at и completed_at |
-| profiles | PK/FK id на auth.users.id, роль ADMIN или MANAGER |
-| webhook_events | Канал, integration_key, внешний event ID, состояние RECEIVED / PROCESSED / FAILED |
+Monorepo npm workspaces: apps/web. React/React DOM 19.3.1, TypeScript 5.9.3, Vite 7.3.8, CSS Modules, Vitest 4.1.12, ESLint 10.15.0; Frontend Supabase SDK 2.120.0. Backend Deno 2.9.8 (.tools/deno), SDK 2.49.8 закреплён отдельно. PostgreSQL 17.12, Supabase CLI 3.4.0, Docker context desktop-linux. Версии взяты из принятого кода/отчёта Sprint 05, автоматически не обновлять.
 
-Внутренние ID — UUID, время — timestamptz, стоимость — numeric(12,2) с запретом отрицательных значений и NaN. PK/FK, NOT NULL, CHECK, UNIQUE и индексы реализованы. Все FK имеют ON DELETE RESTRICT. BEFORE UPDATE triggers сохраняют created_at и назначают updated_at через clock_timestamp().
+Все опубликованные CRM-порты — 127.0.0.1: API 54321, БД 54322, Studio 54323, Mailpit 54324. Сеть ap-crm-local, Edge Runtime без опубликованного порта. Не трогать контейнеры других проектов и volumes. Не использовать db reset без разрешения.
 
-Уникальные области — customer_channels(channel, integration_key, external_user_id), conversations(channel, integration_key, external_chat_id), webhook_events(channel, integration_key, external_event_id). messages имеет частичный уникальный индекс по conversation_id + external_message_id при наличии ID. integration_key обозначает подключение и не содержит токен. Внешние ID текстовые.
+Локальный запуск: npm run infra:start, затем npx --yes supabase@3.4.0 functions serve --env-file .env.backend.local --network-id ap-crm-local и npm run dev. Фиктивные Telegram настройки — в [Frontend](development/frontend.md). network-id обязателен: иначе gateway может вернуть DNS/HTTP 500. URL CRM — http://127.0.0.1:5173/; localhost:5173 может открывать отдельный существующий сайт через IPv6. Публичный сайт не изменять.
 
-Миграции в порядке применения:
+apps/web/.env.local содержит только локальный URL и публичный anon/publishable ключ. .env.crm.local хранит созданную по запросу владельца постоянную локальную тестовую ADMIN-учётную запись. Значения не копировать в Git/отчёты. .env.telegram.live.local и .env.ngrok.local — отдельные игнорируемые настройки, не загружать без задания. .tools, .deno-cache, .npm-cache и .browser-preview также исключены из Git и review ZIP.
 
-1. `supabase/migrations/20261130000100_crm_schema.sql` — семь таблиц, ограничения, индексы, триггеры и RLS.
-2. `supabase/migrations/20261130000200_conversation_closed_at.sql` — аддитивное поле closed_at и CHECK согласованности со статусом. Первая применённая миграция сохранена.
+Семь таблиц: customers, customer_channels, conversations, messages, leads, profiles, webhook_events. UUID, timestamptz, numeric, PK/FK/CHECK/UNIQUE, безопасные удаления и updated_at. profiles связаны с auth.users. Миграции:
 
-При CLOSED поле closed_at обязательно, при OPEN / WAITING_CUSTOMER оно NULL. Повторное открытие задаёт статус и closed_at = NULL одним UPDATE. Для исторических CLOSED-строк миграция использует прежний updated_at как приближённую дату закрытия.
+- 20261130000100_crm_schema.sql — базовая модель и RLS.
+- 20261130000200_conversation_closed_at.sql — CLOSED требует closed_at, открытие очищает дату.
+- 20261130000300_telegram_workflows.sql — атомарный приём и резервирование ответа, RPC только service_role.
+- 20261130000400_crm_realtime.sql — публикация conversations/messages без расширения grants.
 
-### Фактический доступ и тестирование БД
+Не переписывать принятые миграции. Идентичность интеграций: channel + integration_key + external user/chat/event ID; message external ID уникален внутри conversation. Полная модель — [ERD](architecture/erd.md).
 
-RLS включён и принудительно применяется на всех семи таблицах. ADMIN и MANAGER через authenticated читают клиентов, каналы, диалоги, сообщения и заявки. ADMIN читает все profiles, MANAGER только свой. У authenticated без профиля нет строк, anon лишён доступа. Browser write grants и write policies отсутствуют, изменение ролей из браузера запрещено. Webhook events доступны только доверенному серверному контексту.
+ADMIN/MANAGER читают бизнес-данные. ADMIN читает все profiles, MANAGER — собственный; browser writes и смена ролей запрещены. Anonymous и user без profiles не читают бизнес-данные. Webhook events доступны только серверу. RLS включён и FORCE на всех семи таблицах. Роль из metadata/body не считается полномочием.
 
-Роль определяется по profiles и auth.uid() через приватный SECURITY DEFINER helper с пустым search_path, без аргумента чужого ID. JWT metadata не назначает роль. service_role и административное подключение PostgreSQL остаются доверенными BYPASSRLS-контекстами.
+Синтетический seed: 2 profiles, 4 customers, 4 conversations, 12 messages, 5 leads. Основная локальная БД дополнительно содержит согласованные тестовые записи live-этапа и локального владельца; не считать её точной копией seed и не удалять чужие фикстуры. npm run test:db -- --cleanup создаёт изолированные БД и удаляет только текущие name/OID. 14 прежних тестовых БД сохранены. Инструкция — [Database](development/database.md).
 
-Seed содержит 2 сотрудника, 4 клиента, 4 канала, 4 OPEN-диалога, 12 сообщений и 5 заявок. Все значения синтетические, email используют .invalid, пароли не задаются. Повтор seed проверен, существующие UUID не перезаписываются.
+## 5. Архитектура и реализованные сценарии
 
-`npm run test:db` создаёт две новые изолированные БД из template0, копирует только структуру локального Auth, применяет обе миграции и seed дважды, выполняет pgTAP и сравнивает SHA-256 схем. Проверяются реальные effective роли authenticated / anon / service_role, права, RLS, повышение роли, ограничения, связи, уникальность, rollback и closed_at. Итог — 117 базовых и 12 дополнительных assertions. HTTP-login и JWT validation дополнительно проверены integration-тестами Sprint 03; Auth UI ещё не создан.
+Backend в supabase/functions/_shared: domain, application, infrastructure, adapters. Domain/Application не зависят от React, Supabase SDK и Telegram API. Repository/Adapter/DI применены по необходимости, без пустых слоёв. Соблюдать KISS, YAGNI, SOLID, GRASP и направление зависимостей к бизнес-правилам.
 
-`npm run test:db -- --cleanup` явно разрешает удалить только БД, успешно созданные текущим процессом. Перед удалением сверяются точное имя и OID, исходные имена исключены. Default ничего не удаляет. Нет выборки для удаления по префиксу, FORCE и завершения чужих сессий. При сбое проверки идентичности очистка отклоняется. Результаты сохраняются в игнорируемых .browser-preview/sprint02/database-results.json и database-lifecycle.json.
+Пять Edge Functions: ai-assistant, create-lead, change-lead-status и send-message требуют user JWT, auth.getUser и ADMIN/MANAGER из profiles; telegram-webhook имеет verify_jwt=false только для себя и проверяет webhook secret до чтения ограниченного JSON. Server service_role не попадает в browser. Неизвестные поля, неверные типы/UUID/статусы отклоняются; ошибки и прикладные логи безопасны.
 
-Старые 12 тестовых БД этим флагом не очищаются. После двух проверочных запусков сохранены 14 тестовых БД — исходные 12 и default-пара. Удаление ранее созданных БД требует отдельного разрешения. Основная БД не сбрасывалась, volumes не удалялись.
+Telegram: транзакционная RPC receive_telegram_text создаёт customer/channel/conversation/message и webhook_event, открывает закрытый диалог, обеспечивает rollback и дедупликацию. Reply использует reserve → одна попытка Telegram → finish. UNKNOWN остаётся PENDING; автоматический resend запрещён. Настоящий бот и туннель требуют отдельного согласования.
 
-Вывод start/status может содержать credentials. Не сохранять его целиком в документацию, отчёты или Git. Vite читает env из apps/web. В VITE_ допустимы только публичные значения, серверные секреты хранятся отдельно. Инструкция запуска и безопасного восстановления находится в [local-infrastructure.md](development/local-infrastructure.md).
+Frontend: Login, Dashboard, Dialogs, Customers, Leads. После входа — Dialogs. CrmController и CrmApi отделяют UI от SDK; Realtime — сигнал перечитать snapshots и объединить по ID. Команды идут только через защищённый Backend. Hash routes, Mobile First, Loading/Empty/Error, ручная работа с PENDING. Пароль можно показать/скрыть кнопкой-глазиком.
 
-## 5. Архитектурные принципы и документация
+IR-501: версии операций/lifecycle защищают session/onAuth/retry/logout от устаревших результатов. IR-502: AccessError отличает потерю доступа от сети; при Auth/RBAC-ошибке очищаются user/profile/data и подписки, сетевой сбой обновления сохраняет данные с предупреждением. IR-503: статус из БД важнее запоздалого HTTP, активный send блокирует ручную разблокировку и повторный submit.
 
-### Backend Sprint 03
+Sprint 07 добавил read-only SuggestReply и один Prompt Template, AIProvider/MockAIProvider, строгую серверную JSON-валидацию и кнопку в диалоге. Черновик переносится/заменяется явно, редактируется сотрудником и отправляется только прежней ручной командой. AI не пишет в CRM и не отправляет сообщения. Только синтетический контекст и локальный Mock; внешнего AI SDK/API, таблиц/очередей/истории нет. Решение — [ADR-010](adr/010-ai-assistant-mock.md), результаты — [Sprint 07](reviews/sprint-07-review.md).
 
-Код расположен в supabase/functions/_shared: domain (сущности, ошибки, переходы), application (Crm, контракты репозиториев, Clock и IdGenerator), infrastructure (InMemory и Supabase repositories), adapters (HTTP). Domain/Application не импортируют SDK и Deno API. Зависимости внедряются в create-lead/index.ts, отдельные пустые классы Use Case не создавались.
-
-Реализованы создание и поиск клиента и диалога по ID/каналу, идемпотентное сохранение сообщения, создание заявки, переходы Lead, закрытие/повторное открытие диалога. Репозиторий использует существующий UNIQUE для сообщений; совпадающий повтор возвращает старый ID, иное содержимое — CONFLICT. Обновления Lead и Conversation защищены сравнением исходного updated_at. Повторное открытие очищает closed_at.
-
-Единственный опубликованный endpoint — POST /functions/v1/create-lead. verify_jwt=true сохранён; auth.getUser проверяет user JWT, затем роль ADMIN/MANAGER читается из profiles по проверенному user.id. Metadata/body роли не назначают. Server client с service_role используется только на сервере после авторизации. Вход: customerId, description и опциональный priority; неизвестные поля отвергаются. Тело ограничено 16 KiB, ошибки безопасны, логи содержат только requestId/code/status. Остальные сценарии — внутренний API для доверенных адаптеров.
-
-Запуск: npm run infra:start, затем npx --yes supabase@3.4.0 functions serve create-lead --network-id ap-crm-local. Во втором терминале npm run backend:test:integration. Ключи локального status передаются только через память/env, не сохраняются. После проверки Ctrl+C для serve, затем npm run infra:stop. Подробности в [Backend](development/backend.md).
-
-C4: Context (C1), Container (C2), Component (C3), Code (C4 — при необходимости), Deployment как дополнительная диаграмма. В Sprint 00 созданы C1/C2, в Sprint 01 добавлена локальная Deployment Diagram в Mermaid. Обновлять C4 при изменении границ/контейнеров/связей.
-
-Clean Architecture: domain и application use cases не зависят от React, Deno, Supabase SDK, Telegram API, AI SDK. Входные адаптеры преобразуют внешние запросы в команды сценариев; выходные адаптеры реализуют контракты, нужные use cases. Зависимости собираются в точке входа (composition root). Направление зависимостей исходного кода — к бизнес-правилам, не путать с потоком выполнения. Организовывать по бизнес-возможностям, добавлять реальные модули по мере необходимости.
-
-SOLID, GRASP, Adapter, Repository, Strategy, Dependency Injection, State Machine и прочие паттерны изучаем на конкретной задаче. Не создавать пустые слои и интерфейсы без сценария. Полноценное ревью доменных границ возможно только после появления бизнес-кода.
-
-Документы в проверенном репозитории:
-
-- `AGENTS.md` — обязательные правила для Codex.
-- `README.md` — запуск и навигация по документации.
-- `docs/requirements.md` — подробные согласованные требования и открытые вопросы.
-- `docs/roadmap.md` — 14 спринтов, цели, технологии, критерии готовности.
-- `docs/architecture/c4.md` — C1/C2.
-- `docs/architecture/c3-backend.md` — C4 Component реализованного Backend.
-- `docs/development/backend.md` — Deno, серверные команды, endpoint и очистка фикстур.
-- `docs/architecture/deployment-local.md` — фактическое локальное размещение, сеть, тома и порты.
-- `docs/architecture/erd.md` — семь таблиц, доступ, closed_at и переходы Lead.
-- `docs/development/database.md` — применение миграций, seed, pgTAP и безопасный cleanup.
-- `docs/development/local-infrastructure.md` — запуск, диагностика, переменные окружения и безопасное восстановление.
-- `scripts/infra.mjs` и `scripts/infra.test.mjs` — инфраструктурные команды и регрессионные проверки защиты.
-- `docs/adr/001-monorepo-and-module-boundaries.md` — monorepo и границы модулей.
-- `docs/adr/002-domain-and-integration-identity.md` — модель CRM и идентификация внешних событий.
-- `docs/adr/003-website-api-boundary.md` — серверная граница сайта.
-- `docs/adr/004-ai-privacy-and-human-approval.md` — конфиденциальность AI и подтверждение действий.
-- `docs/adr/005-repository-strategy.md` — актуальное имя ap-crm, раздельные репозитории, main, API, приёмка.
-- `docs/adr/006-data-model-identity-and-access.md` — модель БД, интеграционная идентичность, RLS и дополнение closed_at.
-- `docs/adr/007-backend-architecture.md` — четыре слоя, Repository/DI, авторизация, конкуренция и идемпотентность.
-- `docs/reviews/sprint-00-review.md` — self review Codex после исправлений (его статус был «ожидается независимая приёмка», последующее решение ChatGPT — APPROVED).
-- `docs/reviews/sprint-01-review.md` — актуальный self review после IR-101–IR-104 с командами, exit codes и ограничениями.
-- `docs/reviews/sprint-02-review.md` — self review после IR-201–IR-203, последующая приёмка владельцем APPROVED.
-- `docs/reviews/sprint-03-review.md` — Self Review и результаты исправлений IR-301–IR-303.
-- `scripts/test-database.mjs`, `supabase/seed.sql`, `supabase/tests/*.sql` — воспроизводимость, синтетический seed и pgTAP.
-
-Существующие ADR не перенумеровывать; новые значимые решения фиксировать новыми ADR. Исторические ссылки на `aquaprema-crm` уточнены ADR-005.
+Основные документы: [README](../README.md), [requirements](requirements.md), [roadmap](roadmap.md), [C4](architecture/c4.md), [Backend C3](architecture/c3-backend.md), [Frontend C3](architecture/c3-frontend.md), [Backend](development/backend.md), [Frontend](development/frontend.md), [Telegram](development/telegram.md), [Live](development/telegram-live.md). ADR-001–009 находятся в docs/adr; последние решения — [ADR-008](adr/008-telegram-integration.md), [ADR-009](adr/009-frontend-auth-and-realtime.md). Отчёты Sprint 00–05 — docs/reviews. Не выдавать Self Review за независимую проверку.
 
 ## 6. Согласованные бизнес-требования MVP
 
@@ -236,7 +108,7 @@ SOLID, GRASP, Adapter, Repository, Strategy, Dependency Injection, State Machine
 - Будущий AIDraft: `DRAFT`, `APPROVED`, `REJECTED`.
 - Категория услуги: `HEATING`, `WATER_SUPPLY`, `SEWERAGE`, `PLUMBING_FIXTURES`, `OTHER`, `UNKNOWN`.
 
-Согласованы и реализованы переходы Lead NEW → QUALIFICATION → NEGOTIATION → SCHEDULED → IN_PROGRESS → COMPLETED, отмена из незавершённых статусов и возвраты NEGOTIATION → QUALIFICATION, SCHEDULED → NEGOTIATION. SCHEDULED требует scheduled_at, COMPLETED требует completed_at. CHECK дат реализован в SQL, автомат переходов — в domain/rules.ts и application/crm.ts. Из COMPLETED/CANCELLED переходы запрещены. Не объединять клиентов только по имени. Восстановление после частичных сбоев webhook и неоднозначной отправки уточняется в Sprint 04.
+Согласованы и реализованы переходы Lead NEW → QUALIFICATION → NEGOTIATION → SCHEDULED → IN_PROGRESS → COMPLETED, отмена из незавершённых статусов и возвраты NEGOTIATION → QUALIFICATION, SCHEDULED → NEGOTIATION. SCHEDULED требует scheduled_at, COMPLETED требует completed_at. CHECK дат реализован в SQL, автомат переходов — в domain/rules.ts и application/crm.ts. Из COMPLETED/CANCELLED переходы запрещены. Не объединять клиентов только по имени. Транзакционный приём webhook реализован; неоднозначная отправка остаётся PENDING без автоматического повтора.
 
 ### Интеграция сайта (Sprint 12)
 
@@ -260,8 +132,8 @@ SOLID, GRASP, Adapter, Repository, Strategy, Dependency Injection, State Machine
 | 01 | Local Infrastructure | Инфраструктура реализована, исправления IR-101–IR-104, результат в main |
 | 02 | Database & Data Modeling | APPROVED. Семь таблиц, две миграции, seed, RLS, 129 SQL-проверок по отчёту |
 | 03 | Backend & Clean Architecture | Реализован, review fixes выполнены, владелец разрешил фиксацию. Deno, четыре слоя, use cases, repositories, защищённая Edge Function, C3 и ADR-007 |
-| 04 | Telegram Integration | Webhook, приём и отправка текста, идемпотентность, сбои доставки |
-| 05 | CRM Frontend & Realtime | Рабочий MVP для ADMIN, диалоги, заявки, Realtime |
+| 04 | Telegram Integration | Реализовано и сохранено, включая отдельный live-этап 04.1 |
+| 05 | CRM Frontend & Realtime | APPROVED владельцем, IR-501–IR-503 сохранены в main |
 | 06 | Security & Testing | Углублённая проверка доступа, безопасности, отказов и тестов |
 | 07 | AI Integration | MockAIProvider, PrivacyFilter, ContextBuilder, контролируемые черновики |
 | 08 | Knowledge Base & Embeddings | Утверждённые знания, структурированные цены, pgvector, поиск |
@@ -288,24 +160,18 @@ SOLID, GRASP, Adapter, Repository, Strategy, Dependency Injection, State Machine
 
 Definition of Done: требования реализованы, обязательные проверки пройдены, документация актуальна, независимое ревью проведено, обязательные замечания устранены, владелец принял спринт. Фиксация принятого результата в Git — отдельный завершающий шаг перед следующим спринтом.
 
-## 10. Точка продолжения: что сделать сейчас
+## 10. Точка продолжения
 
-Следующий этап — Sprint 04 — Telegram Integration. Sprint 03 реализован, IR-301 / IR-302 исправлены, обязательные проверки пройдены. Владелец разрешил актуализацию контекста и commit/push в main. Начало Sprint 04 этим разрешением не предусмотрено.
+Sprint 06 и Sprint 07 приняты владельцем. Разрешено сохранить документацию Security Review и реализацию Minimal Mock AI в main и отправить в origin. Итоговый commit/push подтверждается Git и сообщением завершения; разрешение не распространяется на будущие изменения.
 
-На отдельном Sprint Planning разобрать Telegram webhook, идентичность integration_key, проверку секрета, повторную доставку, входящие и исходящие сообщения, обработку сбоев и транзакционные границы. Согласовать scope и критерии на основе requirements.md, ADR-002, ADR-006/007 и существующих сценариев Backend.
+Следующий этап дорожной карты — Sprint 08 Knowledge Base & Embeddings. Его планирование/реализация требует отдельного задания; автоматически не начинать. Настоящий AI, RAG, Embeddings, Agents, Telegram live/ngrok и deployment в принятую реализацию Sprint 07 не входят.
 
-Deno и первая Edge Function уже работают локально. Сохранить области уникальности, RLS и closed_at. Составной workflow приёма webhook ещё не реализован и потребует проектирования атомарности. Порядок создания первого рабочего ADMIN, правила объединения клиентов и обработка частичных сбоев остаются открытыми вопросами соответствующих сценариев.
+## 11. Передача в новый чат
 
-Работать на синтетических данных. Сохранить инфраструктуру, запреты на разрушительные команды и отдельные репозитории сайта и CRM. Новые изменения схемы выполнять следующими аддитивными миграциями. Telegram относится к Sprint 04.
+Передать этот контекст, актуальный исходный код/ZIP и соответствующие review-отчёты. Стартовая формулировка:
 
-## 11. Инструкция для переноса в новый чат
+> Продолжаем AquaPrema CRM в main. Sprint 05 APPROVED, IR-501–IR-503 сохранены и отправлены в commit 3037914. Изучи AGENTS, project-context, требования, ADR и текущий Git. Sprint 06 и Sprint 07 приняты владельцем; Minimal MVP использует только Mock. Изучи Self Review и фактический итоговый commit/push в Git. Не начинать Sprint 08, не выполнять commit/push без нового разрешения.
 
-Прикрепи этот файл и, если требуется ревью кода, актуальный ZIP или доступ к исходникам. Передай разрешение владельца на фиксацию Sprint 03 и фактический результат Git. Контекст обновлён после последнего review ZIP, поэтому его следует передать вместе с архивом. Используй следующий стартовый запрос:
+## 12. Поддержание контекста
 
-> Продолжаем AquaPrema CRM. Изучи project-context.md, отчёт Sprint 03, требования, ADR и Git. Sprint 03 реализован, IR-301/302 исправлены; владелец разрешил актуализацию контекста и commit/push. Backend check/lint/fmt, unit 10/10, integration 3/3, npm check и build прошли. SQL-схема и RLS сохранены. Следующий этап — Sprint 04 Telegram Integration. Сначала разберём теорию и согласуем scope и критерии. Реализацию начинай только по отдельному заданию. Работаем в main; новые commit/push требуют разрешения владельца.
-
-## 12. Как поддерживать контекст актуальным
-
-После каждой приёмки обновить дату, статус спринта, подтверждённый commit (если известен), изменения и ограничения, новые ADR, открытые вопросы и точку продолжения. Не дублировать подробные требования/отчёты без необходимости: ссылаться на их файлы. Обновление этого документа Codex требует задания владельца; не запускать следующий спринт автоматически.
-
-Основания снимка — задания и результаты текущего чата, APPROVED Sprint 02, результаты Sprint 03 и его review fixes, разрешение владельца на контекст и commit/push, исходники, README, AGENTS, requirements, roadmap, ADR-001–ADR-007 и отчёты Sprint 01–03. Коммиты Sprint 00/01 отправлены ранее, локальный коммит Sprint 02 — adda594. Точный hash Sprint 03 и успешность отправки проверять по Git и итоговому сообщению текущей задачи. Не выдавать Self Review за независимый повторный запуск.
+После приёмки обновлять подтверждённые результаты, commit, ограничения и точку продолжения по заданию владельца. Не хранить credentials и реальные данные. Основания этой редакции: явное APPROVED Sprint 05 от 01.12.2026, Git main/origin 3037914, принятые исходники, ADR-001–010, отчёты Sprint 04–07, APPROVED Sprint 06 и сообщение владельца «Всё в порядке, коммитим, пушим» после Sprint 07. Точный hash итогового сохранения проверять по Git. Self Review не заменяет фактически выполненное независимое тестирование.

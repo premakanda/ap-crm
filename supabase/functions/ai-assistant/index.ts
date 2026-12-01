@@ -1,0 +1,28 @@
+import { createClient } from "npm:@supabase/supabase-js@2.49.8";
+import { SuggestReply } from "../_shared/application/ai-assistant.ts";
+import { aiAssistantHandler } from "../_shared/adapters/ai-assistant-http.ts";
+import { browserCors } from "../_shared/adapters/browser-cors.ts";
+import { MockAIProvider } from "../_shared/infrastructure/mock-ai-provider.ts";
+import { SupabaseAIReader } from "../_shared/infrastructure/supabase-ai-reader.ts";
+import { SupabaseRepositories } from "../_shared/infrastructure/supabase-repositories.ts";
+import { BackendError } from "../_shared/domain/errors.ts";
+const url = Deno.env.get("SUPABASE_URL");
+const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+if (!url || !anonKey || !serviceKey) throw new Error("Backend environment is incomplete");
+const options = { auth: { persistSession: false, autoRefreshToken: false } };
+const auth = createClient(url, anonKey, options);
+const server = createClient(url, serviceKey, options);
+const staff = new SupabaseRepositories(server);
+const useCase = new SuggestReply(new SupabaseAIReader(server), new MockAIProvider());
+Deno.serve(browserCors(aiAssistantHandler({
+  authenticate: async (token) => {
+    const { data, error } = await auth.auth.getUser(token);
+    if (error || !data.user) throw new BackendError("UNAUTHORIZED", "Authentication is required");
+    const actor = await staff.findById(data.user.id);
+    if (!actor) throw new BackendError("FORBIDDEN", "Staff access is required");
+    return actor;
+  },
+  suggest: (actor, id) => useCase.execute(actor, id),
+  log: (event) => console.warn(JSON.stringify(event)),
+})));

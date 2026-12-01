@@ -1,6 +1,6 @@
 # C4 Component — Backend
 
-Диаграмма раскрывает контейнер Edge Functions до Sprint 05. Реализованы create-lead, change-lead-status, telegram-webhook и send-message. Live-тест Sprint 04.1 завершён, webhook отключён. В Sprint 05 используется только синтетический транспорт. AI не подключён.
+Диаграмма раскрывает контейнер Edge Functions до Sprint 07. Дополнительно к CRM/Telegram endpoints реализован ai-assistant с локальным MockProvider. Внешний AI не подключён; live webhook отключён.
 
 ```mermaid
 C4Component
@@ -26,6 +26,10 @@ C4Component
         Component(msgPorts, "Messaging contracts", "Application", "MessagingStore and MessagingProvider")
         Component(msgStore, "SupabaseMessagingStore", "Infrastructure", "Atomic receive RPC and outgoing reservation")
         Component(tg, "TelegramAdapter", "Infrastructure / fetch", "Single sendMessage attempt with timeout")
+        Component(aiHttp, "ai-assistant", "HTTP adapter / composition", "JWT, staff profile, CORS and conversationId")
+        Component(aiCase, "SuggestReply", "Application", "One template, AIProvider/read ports and strict JSON validation")
+        Component(aiRead, "SupabaseAIReader", "Infrastructure", "Last ten messages, read only")
+        Component(aiMock, "MockAIProvider", "Infrastructure", "Deterministic local JSON, no external network")
     }
     Rel(caller, http, "POST create-lead", "JWT and JSON")
     Rel(root, http, "Injects authentication and use case")
@@ -54,6 +58,13 @@ C4Component
     Rel(tg, msgPorts, "Implements provider")
     Rel(msgStore, db, "RPC transaction, reservation and status", "PostgREST")
     Rel(tg, telegram, "Sends plain text once", "HTTPS")
+    Rel(caller, aiHttp, "POST ai-assistant", "Staff JWT and JSON")
+    Rel(aiHttp, auth, "getUser validates JWT")
+    Rel(aiHttp, repo, "Reads verified staff profile")
+    Rel(aiHttp, aiCase, "Invokes with verified actor")
+    Rel(aiRead, aiCase, "Implements conversation reader port")
+    Rel(aiMock, aiCase, "Implements AIProvider port")
+    Rel(aiRead, db, "Reads bounded context", "PostgREST")
 ```
 
 Application → contracts отражает зависимости исходного кода, repo → Data API — поток исполнения. Domain и Application не импортируют инфраструктуру. В момент выполнения внедрённый repository обращается к PostgreSQL.
