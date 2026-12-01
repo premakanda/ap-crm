@@ -1,0 +1,10 @@
+{
+  "approval": "Owner-authorized synthetic fixtures for Sprint 08 only",
+  "synthetic": true,
+  "documents": [
+    { "file": "heating.md", "sourceKey": "synthetic/heating", "title": "Учебное отопление" },
+    { "file": "water-supply.md", "sourceKey": "synthetic/water-supply", "title": "Учебное водоснабжение" },
+    { "file": "sewerage.md", "sourceKey": "synthetic/sewerage", "title": "Учебная канализация" },
+    { "file": "plumbing.md", "sourceKey": "synthetic/plumbing", "title": "Учебная установка сантехники" }
+  ]
+}

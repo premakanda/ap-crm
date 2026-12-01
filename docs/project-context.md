@@ -1,6 +1,6 @@
 # AquaPrema CRM — Project Context / Handoff
 
-**Актуальность:** 01.12.2026. Sprint 05 — APPROVED владельцем, IR-501–IR-503 приняты. Sprint 06 — APPROVED владельцем. Sprint 07 Minimal MVP принят владельцем; разрешены commit/push Sprint 06–07 в main.
+**Актуальность:** 01.12.2026. Sprint 05 — APPROVED владельцем, IR-501–IR-503 приняты. Sprint 06 — APPROVED владельцем. Sprint 07 APPROVED и сохранён в main/origin main (7fd18f8). Sprint 08 Minimal MVP принят владельцем; разрешены commit/push в main.
 **Назначение:** перенос контекста в новый чат ChatGPT или новую сессию Codex; краткая навигация по проекту. Рекомендуемое место в репозитории: `docs/project-context.md`.
 
 > Это снимок состояния и согласованных решений, а не замена исходному коду, требованиям, ADR и отчётам. Перед реализацией сверяйся с актуальным репозиторием. Не считай запланированное реализованным. Не начинай следующий спринт без отдельного согласования владельца.
@@ -31,8 +31,10 @@ AquaPrema CRM — внутренняя CRM сантехнической комп
 | Проверка Git перед Sprint 06 | main и origin/main совпадают на 3037914; git fetch origin main exit 0, divergence 0/0, исходное дерево чистое |
 | Sprint 06 | APPROVED владельцем: выборочный Security Review, 6 unit + 1 integration + 37 RLS assertions; P0/P1 не обнаружены. Документация включается в текущую разрешённую фиксацию |
 | Sprint 07 | Принят владельцем 01.12.2026: локальный Mock AI-помощник, 4 backend + 2 UI tests, frontend/Deno typecheck и HTTP 401/200 smoke |
-| Текущий этап | Разрешённая фиксация Sprint 06–07 в main. Итоговый hash и push сверять с Git |
-| Будущие этапы | Внешний AI, RAG, Instagram, production и сайт не реализованы. Sprint 08 — только по отдельному заданию |
+| Git Sprint 06–07 | Сохранены в 7fd18f8; перед Sprint 08 fetch подтвердил main/origin 0/0, чистое дерево |
+| Sprint 08 | Принят владельцем: pgvector, две server-only таблицы, 4 synthetic Markdown, YAML пример, атомарный импорт и Top-3 Mock-поиск; 3 unit + 1 integration (7 шагов) и typecheck прошли |
+| Текущий этап | Разрешённая фиксация Sprint 08 в main; итоговый hash/push проверять по Git |
+| Будущие этапы | Внешний AI, RAG, Instagram, production и сайт не реализованы. Sprint 09 — только по отдельному заданию |
 
 Результаты ранее выполненных проверок: Sprint 05 — frontend 18, infra 7, Telegram Live mocks 14, Backend unit 18, integration 4; SQL 167 assertions на каждой из двух изолированных БД. Final Fixes — 16 точечных регрессий и frontend typecheck, плюс 6 выбранных существующих сценариев. Это исторические результаты, а не новый прогон Sprint 06. Подробности — [Sprint 05](reviews/sprint-05-review.md).
 
@@ -76,6 +78,8 @@ Frontend: Login, Dashboard, Dialogs, Customers, Leads. После входа —
 IR-501: версии операций/lifecycle защищают session/onAuth/retry/logout от устаревших результатов. IR-502: AccessError отличает потерю доступа от сети; при Auth/RBAC-ошибке очищаются user/profile/data и подписки, сетевой сбой обновления сохраняет данные с предупреждением. IR-503: статус из БД важнее запоздалого HTTP, активный send блокирует ручную разблокировку и повторный submit.
 
 Sprint 07 добавил read-only SuggestReply и один Prompt Template, AIProvider/MockAIProvider, строгую серверную JSON-валидацию и кнопку в диалоге. Черновик переносится/заменяется явно, редактируется сотрудником и отправляется только прежней ручной командой. AI не пишет в CRM и не отправляет сообщения. Только синтетический контекст и локальный Mock; внешнего AI SDK/API, таблиц/очередей/истории нет. Решение — [ADR-010](adr/010-ai-assistant-mock.md), результаты — [Sprint 07](reviews/sprint-07-review.md).
+
+Sprint 08 добавил миграцию 20261201000500_knowledge_base.sql, knowledge_documents/knowledge_chunks с server-only ENABLE/FORCE RLS, EmbeddingProvider/MockEmbeddingProvider (mock-fnv1a-32-v1, 32 измерения) и scripts/knowledge.ts. Import/upsert по source_key/hash атомарен на документ; chunking — непустые абзацы до 1000 Unicode-символов. Поиск возвращает Top-3 cosine с источниками, без API/UI и без подключения к AI-помощнику. Только 4 разрешённых синтетических Markdown; YAML цены — отдельный учебный пример, не действующий прайс и не источник embeddings. Решение — [ADR-011](adr/011-knowledge-base-mock-embeddings.md), результаты — [Sprint 08](reviews/sprint-08-review.md). Основная БД ещё не получила эту миграцию: тесты выполнялись только на одной временной БД, удалённой после проверки name/OID.
 
 Основные документы: [README](../README.md), [requirements](requirements.md), [roadmap](roadmap.md), [C4](architecture/c4.md), [Backend C3](architecture/c3-backend.md), [Frontend C3](architecture/c3-frontend.md), [Backend](development/backend.md), [Frontend](development/frontend.md), [Telegram](development/telegram.md), [Live](development/telegram-live.md). ADR-001–009 находятся в docs/adr; последние решения — [ADR-008](adr/008-telegram-integration.md), [ADR-009](adr/009-frontend-auth-and-realtime.md). Отчёты Sprint 00–05 — docs/reviews. Не выдавать Self Review за независимую проверку.
 
@@ -162,16 +166,16 @@ Definition of Done: требования реализованы, обязате�
 
 ## 10. Точка продолжения
 
-Sprint 06 и Sprint 07 приняты владельцем. Разрешено сохранить документацию Security Review и реализацию Minimal Mock AI в main и отправить в origin. Итоговый commit/push подтверждается Git и сообщением завершения; разрешение не распространяется на будущие изменения.
+Sprint 08 принят владельцем, разрешены commit/push текущих исходников и документации в main. Основная локальная БД не изменялась; новая миграция 005 и импорт проверены на одной собственной тестовой БД, которая удалена. Команды явного применения миграции/import/search находятся в README. Старые тестовые БД и volumes сохранены.
 
-Следующий этап дорожной карты — Sprint 08 Knowledge Base & Embeddings. Его планирование/реализация требует отдельного задания; автоматически не начинать. Настоящий AI, RAG, Embeddings, Agents, Telegram live/ngrok и deployment в принятую реализацию Sprint 07 не входят.
+Следующий этап дорожной карты — Sprint 09 RAG, только по отдельному заданию. Настоящие embeddings/AI API, RAG, Agents, UI знаний и deployment не входят в принятую реализацию Sprint 08. Разрешение на текущий commit/push не распространяется на будущие изменения.
 
 ## 11. Передача в новый чат
 
 Передать этот контекст, актуальный исходный код/ZIP и соответствующие review-отчёты. Стартовая формулировка:
 
-> Продолжаем AquaPrema CRM в main. Sprint 05 APPROVED, IR-501–IR-503 сохранены и отправлены в commit 3037914. Изучи AGENTS, project-context, требования, ADR и текущий Git. Sprint 06 и Sprint 07 приняты владельцем; Minimal MVP использует только Mock. Изучи Self Review и фактический итоговый commit/push в Git. Не начинать Sprint 08, не выполнять commit/push без нового разрешения.
+> Продолжаем AquaPrema CRM в main. Sprint 05 APPROVED, IR-501–IR-503 сохранены и отправлены в commit 3037914. Изучи AGENTS, project-context, требования, ADR и текущий Git. Sprint 06 и Sprint 07 приняты владельцем; Minimal MVP использует только Mock. Изучи Self Review и фактический итоговый commit/push в Git. Sprint 08 принят владельцем; итоговый commit/push проверить по Git. Не начинать Sprint 09 и не выполнять новые commit/push без нового разрешения.
 
 ## 12. Поддержание контекста
 
-После приёмки обновлять подтверждённые результаты, commit, ограничения и точку продолжения по заданию владельца. Не хранить credentials и реальные данные. Основания этой редакции: явное APPROVED Sprint 05 от 01.12.2026, Git main/origin 3037914, принятые исходники, ADR-001–010, отчёты Sprint 04–07, APPROVED Sprint 06 и сообщение владельца «Всё в порядке, коммитим, пушим» после Sprint 07. Точный hash итогового сохранения проверять по Git. Self Review не заменяет фактически выполненное независимое тестирование.
+После приёмки обновлять подтверждённые результаты, commit, ограничения и точку продолжения по заданию владельца. Не хранить credentials и реальные данные. Основания этой редакции: явное APPROVED Sprint 05 от 01.12.2026, Git main/origin 3037914, принятые исходники, ADR-001–010, отчёты Sprint 04–07, APPROVED Sprint 06 и сообщение владельца «Всё в порядке, коммитим, пушим» после Sprint 07. Итоговый commit Sprint 06–07 — 7fd18f8, fetch перед Sprint 08 подтвердил сохранение в main. Sprint 08 принят сообщением владельца «Хорошо, коммитим, пушим». ADR-011 и Self Review Sprint 08 отражают проверенную реализацию; hash фиксации сверять по Git. Self Review не заменяет фактически выполненное независимое тестирование.

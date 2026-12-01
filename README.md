@@ -59,6 +59,29 @@ CLI скачает образы при первом запуске. Конфиг
 
 `.env.example` перечисляет имена публичных frontend и серверных Telegram переменных. Vite ищет свои переменные в каталоге `apps/web`. В переменные с префиксом `VITE_` помещайте только публичные значения. Серверные токены храните в окружении серверных функций.
 
+## Knowledge Base — Sprint 08
+
+Локальная база знаний использует только 4 синтетических Markdown-источника из `knowledge/synthetic/sources.json`. Отдельный `prices.example.yaml` — учебный структурированный пример, не прайс компании и не источник для векторизации. Решение: [ADR-011](docs/adr/011-knowledge-base-mock-embeddings.md).
+
+После проверки/приёмки новой миграции примените её к локальной БД без сброса: `npx --yes supabase@3.4.0 migration up`. Затем из корня (при работающем Docker/Supabase):
+
+```sh
+.tools/deno/deno.exe run --config supabase/functions/deno.json --allow-read=knowledge/synthetic --allow-run=docker --allow-env=DOCKER_HOST,DOCKER_CONTEXT scripts/knowledge.ts import
+.tools/deno/deno.exe run --config supabase/functions/deno.json --allow-run=docker --allow-env=DOCKER_HOST,DOCKER_CONTEXT scripts/knowledge.ts search "отопление радиаторы"
+```
+
+Повторный import не создаёт дубли; изменение разрешённого файла и новый import атомарно заменяют фрагменты этого документа. CLI обращается только к контейнеру `supabase_db_ap-crm` в локальном Docker context и не использует пароли/API-ключи. По умолчанию БД postgres; флаг `--database=ap_crm_s08_<hex>` предназначен для собственной тестовой БД. В PowerShell используйте npx.cmd, если npx.ps1 запрещён. Пароли клиента/реальные источники не добавлять.
+
+Только новые проверки Sprint 08, из корня:
+
+```sh
+.tools/deno/deno.exe check --config supabase/functions/deno.json scripts/knowledge.ts supabase/functions/tests/knowledge-unit.test.ts supabase/functions/tests/knowledge-integration.test.ts
+.tools/deno/deno.exe test --config supabase/functions/deno.json supabase/functions/tests/knowledge-unit.test.ts
+.tools/deno/deno.exe test --config supabase/functions/deno.json --allow-run=docker --allow-env=DOCKER_HOST,DOCKER_CONTEXT --allow-read=knowledge/synthetic,supabase/migrations/20261201000500_knowledge_base.sql supabase/functions/tests/knowledge-integration.test.ts
+```
+
+Integration test создаёт одну временную БД, применяет только новую миграцию, проверяет импорт, обновление/rollback, Top-3 и запрет anon/authenticated, затем удаляет только свою БД после сверки name/OID. Основная БД, старые тестовые БД и volumes сохраняются. Полные check/build/pgTAP/E2E для этого спринта не требуются. Mock-векторы проверяют архитектуру, а не качество смыслового поиска. API/UI и RAG не добавлены.
+
 ## Документация
 
 Sprint 07 добавляет тестовый AI-помощник в диалоге: генерация через защищённый `ai-assistant`, только локальный MockProvider. «Вставить в ответ» переносит черновик для редактирования; отправка остаётся отдельным ручным действием. Использовать синтетические сообщения. Внешних AI API и ключей нет. Решение: [ADR-010](docs/adr/010-ai-assistant-mock.md).

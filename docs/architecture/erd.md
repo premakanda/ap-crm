@@ -1,5 +1,7 @@
 # Модель данных Sprint 02
 
+Sprint 08 добавляет отдельную серверную базу знаний; исходные семь CRM-таблиц и их связи ниже не менялись.
+
 Семь бизнес-таблиц созданы миграцией 20261130000100_crm_schema.sql. Идентификаторы UUID, даты timestamptz, стоимость numeric(12,2). Все связи используют ON DELETE RESTRICT. Связанные записи удаляются только явно согласованным серверным сценарием с учётом сроков хранения.
 
 ```mermaid
@@ -149,3 +151,29 @@ stateDiagram-v2
 ```
 
 SCHEDULED требует scheduled_at, COMPLETED требует completed_at. Эти инварианты строки обеспечены CHECK уже в Sprint 02. Допустимые переходы проверяются в domain/rules.ts и application/crm.ts Backend Sprint 03. Все 49 пар статусов покрыты unit-тестом. Переходы из COMPLETED и CANCELLED запрещены. Статусы Conversation и доставки Message независимы от Lead.
+
+
+## Knowledge Base — Sprint 08
+
+```mermaid
+erDiagram
+    KNOWLEDGE_DOCUMENTS ||--o{ KNOWLEDGE_CHUNKS : contains
+    KNOWLEDGE_DOCUMENTS {
+        uuid id PK
+        text source_key UK
+        text title
+        text content_hash
+        text embedding_model
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    KNOWLEDGE_CHUNKS {
+        uuid id PK
+        uuid document_id FK
+        integer chunk_index
+        text content
+        vector32 embedding
+    }
+```
+
+Только две новые таблицы, server-only ENABLE/FORCE RLS, без browser grants/policies. Уникальны source_key и пара document_id/chunk_index. Только здесь FK удаляет chunks каскадно вместе с документом; CRM RESTRICT не менялись. Модель mock-fnv1a-32-v1, vector(32), не смешивается с другими моделями. Атомарная замена и Top-3 находятся в crm_private, execute только service_role. [ADR-011](../adr/011-knowledge-base-mock-embeddings.md).

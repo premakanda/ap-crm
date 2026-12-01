@@ -1,0 +1,21 @@
+synthetic: true
+approved_for: sprint-08-example-only
+currency: BYN
+not_a_commercial_offer: true
+services:
+  - code: demo_heating
+    label: Учебный пример работ по отоплению
+    amount: 10.00
+    unit: example
+  - code: demo_water_supply
+    label: Учебный пример водоснабжения
+    amount: 20.00
+    unit: example
+  - code: demo_sewerage
+    label: Учебный пример канализации
+    amount: 30.00
+    unit: example
+  - code: demo_plumbing
+    label: Учебный пример установки сантехники
+    amount: 40.00
+    unit: example
