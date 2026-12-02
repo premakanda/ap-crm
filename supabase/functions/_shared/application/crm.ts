@@ -43,6 +43,34 @@ export class Crm {
     return this.repositories.customers.findById(requireUuid(id, "customerId"));
   }
 
+  async updateCustomer(actor: Actor, id: string, input: { name: unknown; phone: unknown }): Promise<Customer> {
+    this.requireStaff(actor);
+    const customer = await this.findCustomer(id);
+    if (!customer || customer.deletedAt) throw new BackendError("NOT_FOUND", "Customer was not found");
+    if (typeof input.name !== "string" || typeof input.phone !== "string") {
+      throw new BackendError("VALIDATION", "Invalid customer contacts");
+    }
+    const name = input.name.trim() ? requireText(input.name, "name", 200) : null;
+    let phone = input.phone.trim().replace(/[ ()-]/gu, "");
+    if (!/^[+0-9 ()-]*$/u.test(input.phone) || input.phone.length > 40) {
+      throw new BackendError("VALIDATION", "Invalid phone");
+    }
+    if (/^00375\d{9}$/u.test(phone)) phone = "+" + phone.slice(2);
+    if (/^375\d{9}$/u.test(phone)) phone = "+" + phone;
+    if (/^80\d{9}$/u.test(phone)) phone = "+375" + phone.slice(2);
+    if (/^(?:25|29|33|44)\d{7}$/u.test(phone)) phone = "+375" + phone;
+    if (phone && !/^\+[1-9]\d{7,14}$/u.test(phone)) throw new BackendError("VALIDATION", "Invalid phone");
+    return this.repositories.customers.update({ ...customer, name, phone: phone || null }, customer.updatedAt);
+  }
+
+  async deleteCustomer(actor: Actor, id: string): Promise<Customer> {
+    this.requireStaff(actor);
+    const customer = await this.findCustomer(id);
+    if (!customer) throw new BackendError("NOT_FOUND", "Customer was not found");
+    if (customer.deletedAt) return customer;
+    return this.repositories.customers.update({ ...customer, deletedAt: this.clock.now() }, customer.updatedAt);
+  }
+
   findCustomerByChannel(identity: ChannelIdentity) {
     return this.repositories.customers.findByChannel(this.identity(identity));
   }
@@ -205,10 +233,28 @@ export class Crm {
   ): Promise<Lead> {
     this.requireStaff(actor);
     const lead = await this.repositories.leads.findById(requireUuid(id, "leadId"));
-    if (!lead) throw new BackendError("NOT_FOUND", "Lead was not found");
+    if (!lead || lead.deletedAt) throw new BackendError("NOT_FOUND", "Lead was not found");
     if (dates.scheduledAt !== undefined) dateTime(dates.scheduledAt, "scheduledAt");
     if (dates.completedAt !== undefined) dateTime(dates.completedAt, "completedAt");
     return this.repositories.leads.update(transitionLead(lead, target, dates), lead.updatedAt);
+  }
+
+  async changeLeadPriority(actor: Actor, id: string, priority: Priority): Promise<Lead> {
+    this.requireStaff(actor);
+    if (!["NORMAL", "HIGH", "URGENT"].includes(priority)) {
+      throw new BackendError("VALIDATION", "Invalid priority");
+    }
+    const lead = await this.repositories.leads.findById(requireUuid(id, "leadId"));
+    if (!lead || lead.deletedAt) throw new BackendError("NOT_FOUND", "Lead was not found");
+    return this.repositories.leads.update({ ...lead, priority }, lead.updatedAt);
+  }
+
+  async deleteLead(actor: Actor, id: string): Promise<Lead> {
+    this.requireStaff(actor);
+    const lead = await this.repositories.leads.findById(requireUuid(id, "leadId"));
+    if (!lead) throw new BackendError("NOT_FOUND", "Lead was not found");
+    if (lead.deletedAt) return lead;
+    return this.repositories.leads.update({ ...lead, deletedAt: this.clock.now() }, lead.updatedAt);
   }
 
   async closeConversation(actor: Actor, id: string): Promise<Conversation> {

@@ -212,6 +212,8 @@ export class CrmController {
     this.command(() => this.api.createLead(input))
   changeLead = (input: Parameters<CrmApi['changeLead']>[0]) =>
     this.command(() => this.api.changeLead(input))
+  updateCustomer = (input: Parameters<CrmApi['updateCustomer']>[0]) =>
+    this.command(() => this.api.updateCustomer(input))
   suggestReply = (input: Parameters<CrmApi['suggestReply']>[0]) =>
     this.command(() => this.api.suggestReply(input))
 }

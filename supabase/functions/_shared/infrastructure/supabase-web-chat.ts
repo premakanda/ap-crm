@@ -10,6 +10,21 @@ import type {
 
 export class SupabaseWebChatStore implements WebChatStore {
   constructor(private readonly client: SupabaseClient, private readonly integration: string) {}
+  async leadId(session: VisitorSession): Promise<string | null> {
+    const { data, error } = await this.client.from("web_chat_sessions").select("lead_id")
+      .eq("id", session.id).eq("conversation_id", session.conversationId).eq("integration_key", this.integration).single();
+    if (error) throw new BackendError("UNAVAILABLE", "Consultation unavailable");
+    return data.lead_id;
+  }
+  async customerName(id: string): Promise<string | null> {
+    const { data, error } = await this.client.from("customers").select("name").eq("id", id).single();
+    if (error) throw new BackendError("UNAVAILABLE", "Customer unavailable");
+    return data.name && !/^(Посетитель|Гость|Клиент сайта|Website)/iu.test(data.name) ? data.name : null;
+  }
+  async saveCustomerName(id: string, name: string): Promise<void> {
+    const { data, error } = await this.client.from("customers").update({ name }).eq("id", id).select("id").single();
+    if (error || !data) throw new BackendError("UNAVAILABLE", "Customer update unavailable");
+  }
   private async rpc(name: string, args: Record<string, unknown>) {
     const { data, error } = await this.client.rpc(name, args).abortSignal(
       AbortSignal.timeout(10000),
@@ -39,7 +54,7 @@ export class SupabaseWebChatStore implements WebChatStore {
   async history(session: VisitorSession): Promise<ChatTurn[]> {
     const { data, error } = await this.client.from("messages")
       .select("id,direction,content,created_at").eq("conversation_id", session.conversationId)
-      .order("created_at").order("id").limit(202);
+      .order("created_at").order("id").limit(202).abortSignal(AbortSignal.timeout(3000));
     if (error || !data) throw new BackendError("UNAVAILABLE", "History unavailable");
     return data.map((row) => ({
       id: row.id,

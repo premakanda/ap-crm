@@ -41,6 +41,11 @@
     "inspector_port": 8083
   },
   "functions": {
+    "update-customer": {
+      "enabled": true,
+      "verify_jwt": true,
+      "entrypoint": "./functions/update-customer/index.ts"
+    },
     "api": {
       "enabled": true,
       "verify_jwt": false,

@@ -1,6 +1,6 @@
 # Deployment Guide — Minimal MVP
 
-Дополнение Sprint 12: новый api entrypoint — публичный write-only Website маршрут с verify_jwt=false, WEBSITE_API_ENABLED=false по умолчанию. Его не включать и не разворачивать до отдельного согласования ПД/безопасности. У staff функций JWT остаётся обязательным. Миграция 008 и отдельная public quota не меняют staff/Telegram квоты. [Website API Guide](website-api.md).
+Sprint 12.6. Домен и хостинг предстоит выбрать. Статус выпуска и результаты локальных проверок приведены в [отчёте готовности](../reviews/sprint-12-6-readiness.md).
 
 01.12.2026. Подготовка Sprint 11. Публикация, создание облачных ресурсов и перенос клиентских данных **не выполнялись**. Команды ниже — инструкция владельцу после отдельного разрешения. Использовать только репозиторий ap-crm, ветку main; публичный сайт не затрагивать.
 
@@ -16,10 +16,25 @@
 | SUPABASE_URL/ANON_KEY/SERVICE_ROLE_KEY | CLI/runtime локального стека | штатные серверные переменные Supabase, не VITE_* |
 | TELEGRAM_* | только синтетические настройки | отдельные серверные секреты, бот/webhook подключать по отдельному разрешению |
 | AI_PROVIDER | mock | mock |
+| WEBSITE_API_ENABLED | по локальной настройке | false до приёмки интеграции сайта |
+| WEBSITE_ALLOWED_ORIGINS | локальный сайт | точный HTTPS origin сайта при включении API |
+| TELEGRAM_NOTIFICATIONS_ENABLED | по локальной настройке | false до подтверждения служебного получателя |
 
 Frontend получает только три разрешённые VITE_* переменные; они публичны и попадают в bundle. Любая другая VITE_* переменная останавливает сборку. Серверный ключ запрещён как по sb_secret_ префиксу, так и по role legacy JWT. Без VITE_APP_ENV=production build останавливается. Development не может обращаться к облачному Supabase, Production — к HTTP/loopback. Пока поддерживается стандартный домен *.supabase.co с точным project host, не custom domains.
 
-Локальные значения хранить в игнорируемых env-файлах; переносить в браузер только VITE_* из .env.example. Production-секреты — в Supabase Secrets, публичные build values — в настройках отдельного Vercel-проекта. Пароли БД, access tokens и ключи не передавать в Git, workflow, shell history, аргументах команд или отчётах. Для CLI использовать интерактивную авторизацию и защищённое локальное хранилище. Env-файл для загрузки секретов — вне пакета, с доступом только владельцу; не включать SUPABASE_* runtime-переменные в пользовательский secrets-файл.
+Локальные значения хранить в игнорируемых env-файлах; переносить в браузер только VITE_* из .env.example. Production-секреты — в Supabase Secrets, публичные build values — в настройках выбранного хостинга. Пароли БД, access tokens и ключи не передавать в Git, workflow, shell history, аргументах команд или отчётах. Для CLI использовать интерактивную авторизацию и защищённое локальное хранилище. Env-файл для загрузки секретов — вне пакета, с доступом только владельцу; не включать SUPABASE_* runtime-переменные в пользовательский secrets-файл.
+
+Стартовые настройки Edge после выбора домена:
+
+```dotenv
+APP_ENV=production
+CORS_ALLOWED_ORIGINS=https://<домен-личного-кабинета>
+AI_PROVIDER=mock
+WEBSITE_API_ENABLED=false
+TELEGRAM_NOTIFICATIONS_ENABLED=false
+```
+
+Заменить шаблон origin на фактический HTTPS origin. Для сайта добавить отдельный `WEBSITE_ALLOWED_ORIGINS` и постоянный `WEBSITE_INTEGRATION_KEY` при включении API. Для уведомлений установить токен бота и `TELEGRAM_NOTIFICATION_CHAT_ID` только в секретах Edge. Утвердить передачу имени, телефона и комментария выбранному получателю перед включением.
 
 ## Ручная подготовка Supabase
 
@@ -34,7 +49,7 @@ Frontend получает только три разрешённые VITE_* пе
    npx --yes supabase@3.4.0 db push --remote=PROJECT_REF
    ```
 
-   Сверить target и список **до подтверждения**. Применяются migrations 001–007; новые таблицы имеют RLS, request_rate_limits и knowledge — server-only. Не применять seed, --include-seed, db reset, migration repair или переписывание принятой истории.
+   Сверить целевой проект и список миграций 001–016 перед применением. Технические таблицы сессий, квот и знаний доступны только серверу. Оставить seed отключённым. Использовать последовательные миграции и сохранять историю их применения.
 4. В Auth Dashboard выключить публичный signup/anonymous sign-in, указать точный Site URL CRM и минимальный список redirect URLs. Локальный config.jsonc не объявляется автоматически применённой production Auth-конфигурацией. Настроить Auth rate limits, сильные уникальные пароли и доступ к административной панели. Создать сотрудника в Auth вручную; добавить соответствующий profiles с ADMIN/MANAGER через доверенную административную операцию. Роль из metadata не используется. Локальный учебный ADMIN/пароль не переносить.
 5. Сохранить APP_ENV=production, CORS_ALLOWED_ORIGINS и AI_PROVIDER=mock в Supabase Secrets. Telegram env добавлять только после разрешения канала. Загрузка через Dashboard предпочтительна; CLI принимает `supabase secrets set --remote=PROJECT_REF --env-file <ignored-server-env-file>` — предварительно проверить целевой проект и содержимое без вывода значений.
 6. Развернуть существующие staff функции по отдельности:
@@ -43,16 +58,17 @@ Frontend получает только три разрешённые VITE_* пе
    npx --yes supabase@3.4.0 functions deploy create-lead --remote=PROJECT_REF
    npx --yes supabase@3.4.0 functions deploy change-lead-status --remote=PROJECT_REF
    npx --yes supabase@3.4.0 functions deploy ai-assistant --remote=PROJECT_REF
+   npx --yes supabase@3.4.0 functions deploy update-customer --remote=PROJECT_REF
    ```
 
-   send-message и telegram-webhook разворачивать после отдельной настройки и разрешения Telegram. Они требуют TELEGRAM_BOT_TOKEN/WEBHOOK_SECRET/INTEGRATION_KEY даже при старте. Для них команды аналогичны с соответствующим именем. Только telegram-webhook имеет verify_jwt=false по config.jsonc и проверяет собственный secret; у всех staff функций оставить verify_jwt=true. Ошибки JWT совместимости проверять на целевом проекте, не обходить отключением проверки.
-7. Если база знаний пуста, AI возвращает безопасное уточнение. Локальный scripts/knowledge.ts сознательно не умеет писать в cloud. Для демонстрации RAG отдельно разрешить перенос только четырёх knowledge/synthetic источников: экспортировать исключительно knowledge_documents/knowledge_chunks из проверенной synthetic БД, проверить source_key/model/dimension, импортировать в пустые эти таблицы административным SQL с транзакцией. Не переносить CRM/Auth/логи. Модель mock-fnv1a-32-v1, 32 координаты должна совпадать. Реальные материалы требуют отдельного утверждения и процедуры импорта.
+   У функций сотрудников оставить `verify_jwt=true`. Для отдельно согласованного `api` использовать `verify_jwt=false` и проверить CORS, квоты, токены сессий и идемпотентность. `telegram-webhook` проверяет собственный secret. Для служебных уведомлений о заявках сайта достаточно исходящих вызовов из `api`. Входящий webhook потребуется только при отдельном запуске Telegram-диалогов.
+7. Начать с пустой базы знаний. Импорт `knowledge/synthetic` и `npm run knowledge:sync` обслуживают локальную разработку. Для рабочего RAG и расчётов сначала утвердить источники и прайс, затем проверить импорт, модель и размерность векторов в изолированной среде. Текущий YAML даёт локальные ориентиры и отключён в Production.
 
 Основные команды и хранение env сверены с [Supabase Deploy](https://supabase.com/docs/guides/functions/deploy), [Secrets](https://supabase.com/docs/guides/functions/secrets) и [CLI](https://supabase.com/docs/reference/cli/introduction). Перед реальным запуском повторно проверить версию CLI и dry-run.
 
 ## Frontend и ручной выпуск
 
-В отдельном Vercel-проекте выбрать **корень ap-crm**, не apps/web: vercel.json содержит npm ci, npm run build и apps/web/dist. Установить три production VITE_* переменные; предыдущие сборки не переиспользуют изменённое окружение — нужен новый build. Выпуск выполняет владелец вручную после приёмки; Git deployments отключены через git.deploymentEnabled=false. Существующий сайт и его домен не подключать. Workflow ничего не публикует и не имеет production credentials.
+При выборе Vercel использовать **корень ap-crm**: vercel.json содержит npm ci, npm run build и apps/web/dist. Установить три production VITE_* переменные; предыдущие сборки не переиспользуют изменённое окружение — нужен новый build. Выпуск выполняет владелец вручную после приёмки; Git deployments отключены через git.deploymentEnabled=false. Существующий сайт и его домен не подключать. Workflow ничего не публикует и не имеет production credentials.
 
 ```powershell
 # Только после замены на публичные значения согласованного проекта:
@@ -84,7 +100,7 @@ delete from public.request_rate_limits where window_start < now() - interval '24
 
 ## Реальный AI — подготовка, без включения
 
-AI_PROVIDER=mock — единственный исполняемый режим. AI_API_BASE_URL, AI_MODEL и AI_API_KEY зарезервированы только на сервере. Любое другое AI_PROVIDER останавливает старт безопасной ошибкой: ключ сам по себе не включает запросы. Настоящий adapter, PrivacyFilter/обезличивание, согласование провайдера/условий обработки, бюджет и проверка доступности выполняются отдельно. Текущий Sprint 11 их реализацию и платные вызовы не разрешает. Embedding-модель отдельно остаётся Mock; менять её без переиндексации всех знаний нельзя.
+Production принимает `AI_PROVIDER=mock`. Groq и OpenRouter доступны в Development для синтетических запросов. Для их включения в Production требуется согласовать передачу данных, проверить обезличивание, доступность и квоты, затем изменить серверный допуск.
 
 ## Backup, восстановление, откат
 

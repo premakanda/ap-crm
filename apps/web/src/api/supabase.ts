@@ -84,7 +84,9 @@ export function supabaseApi(url: string, key: string): CrmApi {
   const all = async (table: string) => {
     const data: unknown[] = []
     for (let page = 0; page < 100; page++) {
-      const result = await client.from(table).select('*').order('id').range(
+      let query = client.from(table).select('*')
+      if (table === 'leads') query = query.is('deleted_at', null)
+      const result = await query.order('id').range(
         page * 1000,
         page * 1000 + 999,
       )
@@ -154,6 +156,7 @@ export function supabaseApi(url: string, key: string): CrmApi {
           connection(postgresReady ? 'online' : 'offline')
         })
         .on('postgres_changes', { event: '*', schema: 'public', table: 'conversations' }, change)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'customers' }, change)
         .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, change)
         .on('postgres_changes', { event: '*', schema: 'public', table: 'leads' }, change)
         .subscribe((status) => {
@@ -183,6 +186,7 @@ export function supabaseApi(url: string, key: string): CrmApi {
     },
     createLead: (input) => command('create-lead', input),
     changeLead: (input) => command('change-lead-status', input),
+    updateCustomer: (input) => command('update-customer', input),
     suggestReply: (input) => command('ai-assistant', input),
   }
 }

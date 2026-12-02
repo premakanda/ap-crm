@@ -1,13 +1,22 @@
 import { MockAIProvider } from "./mock-ai-provider.ts";
 import type { AIProvider } from "../application/ai-assistant.ts";
+import { OpenRouterAIProvider } from "./openrouter-ai-provider.ts";
+import { GroqAIProvider } from "./groq-ai-provider.ts";
 
-// Reserved server-only AI_API_BASE_URL, AI_MODEL, AI_API_KEY are documented for a future adapter.
-// Merely adding a key must never enable outbound traffic or charges.
 export function configuredAIProvider(get = (name: string) => Deno.env.get(name)): AIProvider {
-  if ((get("AI_PROVIDER") || "mock") !== "mock") {
-    throw new Error(
-      "External AI is disabled pending approval, privacy review and adapter implementation",
+  const provider = get("AI_PROVIDER") || "mock";
+  if (get("APP_ENV") === "production" && provider !== "mock") {
+    throw new Error("External AI providers are not approved for production");
+  }
+  if (provider === "groq") {
+    return new GroqAIProvider(get("GROQ_API_KEY") || "", get("AI_MODEL") || "qwen/qwen3.8-27b");
+  }
+  if (provider === "openrouter") {
+    return new OpenRouterAIProvider(
+      get("OPENROUTER_API_KEY") || "",
+      get("AI_MODEL") || "google/gemma-4-26b-a4b-it:free",
     );
   }
+  if (provider !== "mock") throw new Error("AI provider configuration is invalid");
   return new MockAIProvider();
 }

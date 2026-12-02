@@ -82,6 +82,7 @@ export class SupabaseRepositories implements Repositories, StaffRepository {
       return data ? this.find<Customer>("customers", data.customer_id) : null;
     },
     create: (customer: Customer) => this.create("customers", customer),
+    update: (customer: Customer, version: string) => this.update("customers", customer, version),
   };
 
   readonly conversations = {

@@ -11,6 +11,7 @@ export type StaffRole = "ADMIN" | "MANAGER";
 export type Priority = "NORMAL" | "HIGH" | "URGENT";
 
 export interface Customer {
+  deletedAt?: string | null;
   id: string;
   name: string | null;
   phone: string | null;
@@ -47,6 +48,7 @@ export interface Message {
   updatedAt: string;
 }
 export interface Lead {
+  deletedAt?: string | null;
   serviceCategory?: string | null;
   id: string;
   customerId: string;

@@ -47,6 +47,7 @@ export class InMemoryRepositories implements Repositories {
       return id ? this.customerStore.find(id) : Promise.resolve(null);
     },
     create: (customer: Customer) => this.customerStore.create(customer),
+    update: (customer: Customer, version: string) => this.customerStore.update(customer, version),
   };
 
   readonly conversations = {

@@ -125,7 +125,9 @@ export function webChatHandler(
       return Response.json({
         error: {
           code: known.code,
-          message: status >= 500 ? "Consultation unavailable" : known.message,
+          message: status >= 500 || status === 429
+            ? "Сейчас не удаётся получить ответ. Повторите позже или оставьте заявку."
+            : known.message,
           requestId,
         },
       }, { status, headers });

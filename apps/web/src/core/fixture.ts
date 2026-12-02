@@ -68,6 +68,7 @@ export function fixture() {
     })),
     createLead: vi.fn(async () => ({})),
     changeLead: vi.fn(async () => ({})),
+    updateCustomer: vi.fn(async () => ({})),
   }
   return {
     api,

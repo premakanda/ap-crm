@@ -1,0 +1,717 @@
+# АкваПрема — рабочий прайс для локального тестирования
+# amount — BYN за unit; null — требуется индивидуальный расчёт.
+# samples и sources — справочные данные, не передавать клиенту или LLM.
+schema_version: 1
+currency: BYN
+region: Минск и Минская область
+reviewed_at: '2026-12-02'
+synthetic: false
+approved_for: local_testing_only
+not_a_commercial_offer: true
+pricing_policy:
+  market_estimate: Округлённое среднее арифметическое сопоставимых опубликованных ориентиров (часть цен — от). Не
+    утверждённый тариф компании и не средняя цена фактических заказов.
+  quote_required: Недостаточно сопоставимых данных. Не рассчитывать числовую стоимость автоматически.
+  labor_only: true
+  materials_included: false
+  approved_company_prices_available: false
+  client_wording: Ориентировочная стоимость работ, без материалов. Итог зависит от условий объекта.
+  production_requires_owner_approval: true
+services:
+- code: radiator_install
+  category: HEATING
+  label: Монтаж радиатора с подключением
+  aliases:
+  - радиатор
+  - батарея
+  - установка радиатора
+  amount: 100
+  unit: шт.
+  scope: Стандартное подключение; сварка, демонтаж и нестандартные подводки отдельно.
+  status: market_estimate
+  samples:
+  - source: montazh
+    amount: 90
+  - source: redsale
+    amount: 100
+  - source: santeh_nik
+    amount: 110
+- code: radiator_replace
+  category: HEATING
+  label: Замена радиатора без сварки
+  aliases:
+  - замена батареи
+  - заменить радиатор
+  amount: 103
+  unit: шт.
+  scope: Демонтаж старого и установка нового прибора без сварки.
+  status: market_estimate
+  samples:
+  - source: redsale
+    amount: 90
+  - source: santeh_nik
+    amount: 115
+- code: radiator_remove
+  category: HEATING
+  label: Демонтаж радиатора
+  aliases:
+  - снять батарею
+  - демонтаж радиатора
+  amount: null
+  unit: шт.
+  scope: Только демонтаж; отключение стояка согласуется отдельно.
+  status: quote_required
+  samples:
+  - source: redsale
+    amount: 40
+- code: floor_heating
+  category: HEATING
+  label: Монтаж водяного тёплого пола
+  aliases:
+  - теплый пол
+  - тёплые полы
+  - укладка контуров
+  amount: 15
+  unit: м²
+  scope: Укладка и подключение контуров без стяжки; утепление и коллектор уточняются отдельно.
+  status: market_estimate
+  samples:
+  - source: montazh
+    amount: 15
+  - source: primeheat
+    amount: 15
+  - source: redsale
+    amount: 16
+- code: floor_collector
+  category: HEATING
+  label: Установка коллектора тёплого пола
+  aliases:
+  - гребёнка теплого пола
+  - коллектор теплого пола
+  amount: 135
+  unit: шт.
+  scope: Монтаж распределителя; шкаф и дополнительные узлы отдельно.
+  status: market_estimate
+  samples:
+  - source: primeheat
+    amount: 130
+  - source: redsale
+    amount: 140
+- code: mixing_unit
+  category: HEATING
+  label: Монтаж насосно-смесительного узла
+  aliases:
+  - узел подмеса
+  - смесительный узел
+  amount: 135
+  unit: шт.
+  scope: Подключение узла отопления; оборудование отдельно.
+  status: market_estimate
+  samples:
+  - source: primeheat
+    amount: 130
+  - source: redsale
+    amount: 140
+- code: circulation_pump
+  category: HEATING
+  label: Установка циркуляционного насоса
+  aliases:
+  - насос циркуляции
+  - насос отопления
+  amount: 113
+  unit: шт.
+  scope: Монтаж и подключение насоса в подготовленный контур.
+  status: market_estimate
+  samples:
+  - source: primeheat
+    amount: 100
+  - source: santeh_nik
+    amount: 125
+- code: expansion_tank
+  category: HEATING
+  label: Монтаж расширительного бака
+  aliases:
+  - расширительный бак
+  - экспанзомат
+  amount: 88
+  unit: шт.
+  scope: Установка и подключение бака.
+  status: market_estimate
+  samples:
+  - source: primeheat
+    amount: 100
+  - source: santeh_nik
+    amount: 75
+- code: gas_boiler_wall
+  category: HEATING
+  label: Монтаж настенного газового котла
+  aliases:
+  - газовый котёл
+  - настенный котел
+  amount: 340
+  unit: шт.
+  scope: Предварительный ориентир для монтажа отопительной части; газовое подключение, пуск и допуски отдельно,
+    возможность работ подтверждает мастер.
+  status: market_estimate
+  samples:
+  - source: primeheat
+    amount: 350
+  - source: santeh_nik
+    amount: 330
+- code: solid_boiler
+  category: HEATING
+  label: Монтаж твердотопливного котла
+  aliases:
+  - твердотопливный котёл
+  - котел на дровах
+  amount: 575
+  unit: шт.
+  scope: Стандартный монтаж; дымоход и сложная обвязка отдельно.
+  status: market_estimate
+  samples:
+  - source: primeheat
+    amount: 600
+  - source: santeh_nik
+    amount: 550
+- code: electric_boiler
+  category: HEATING
+  label: Монтаж электрического котла
+  aliases:
+  - электрокотел
+  - электрокотёл
+  amount: null
+  unit: шт.
+  scope: Гидравлическое подключение; электромонтаж и оборудование отдельно.
+  status: quote_required
+  samples:
+  - source: primeheat
+    amount: 300
+- code: indirect_heater
+  category: HEATING
+  label: Монтаж бойлера косвенного нагрева
+  aliases:
+  - бкн
+  - бойлер косвенного нагрева
+  amount: null
+  unit: шт.
+  scope: Состав обвязки и объём работ уточняются; опубликованные пакеты несопоставимы.
+  status: quote_required
+  samples: []
+- code: water_point
+  category: WATER_SUPPLY
+  label: Разводка одной линии водоснабжения
+  aliases:
+  - точка воды
+  - вывод воды
+  - хвс
+  - гвс
+  amount: 33
+  unit: точка
+  scope: Один вывод воды; длину трассы и штробление уточнить.
+  status: market_estimate
+  samples:
+  - source: montazh
+    amount: 30
+  - source: santeh_nik
+    amount: 35
+- code: combined_point
+  category: WATER_SUPPLY
+  label: Вывод ХВС, ГВС и канализации к прибору
+  aliases:
+  - сантехническая точка
+  - точка воды и канализации
+  amount: null
+  unit: компл.
+  scope: Два вывода воды и один слив; без установки прибора.
+  status: quote_required
+  samples:
+  - source: santeh_nik
+    amount: 105
+- code: water_pipe
+  category: WATER_SUPPLY
+  label: Прокладка магистрали водоснабжения до 25 мм
+  aliases:
+  - прокладка водопровода
+  - pex
+  - металлопласт
+  - полипропилен
+  amount: null
+  unit: м.п.
+  scope: Материал трубы, диаметр, крепления, фитинги и штробление уточнить.
+  status: quote_required
+  samples: []
+- code: coarse_filter
+  category: WATER_SUPPLY
+  label: Монтаж фильтра грубой очистки
+  aliases:
+  - грязевик
+  - сетчатый фильтр
+  amount: 30
+  unit: шт.
+  scope: Установка фильтра на вводе без стоимости фильтра.
+  status: market_estimate
+  samples:
+  - source: santeh_nik
+    amount: 34
+  - source: redfiks
+    amount: 25
+- code: fine_filter
+  category: WATER_SUPPLY
+  label: Монтаж фильтра тонкой очистки
+  aliases:
+  - фильтр воды
+  - фильтр тонкой очистки
+  amount: null
+  unit: шт.
+  scope: Стандартное подключение фильтра; модель уточнить.
+  status: quote_required
+  samples:
+  - source: redfiks
+    amount: 45
+- code: water_meter_unit
+  category: WATER_SUPPLY
+  label: Монтаж водомерного узла
+  aliases:
+  - водомерный узел
+  - узел учета воды
+  - счетчик с фильтром
+  amount: null
+  unit: компл.
+  scope: Узел со счётчиком, фильтром и арматурой; состав и пломбировка уточняются.
+  status: quote_required
+  samples:
+  - source: santeh_nik
+    amount: 67
+- code: electric_water_heater
+  category: WATER_SUPPLY
+  label: Установка накопительного электрического водонагревателя
+  aliases:
+  - бойлер
+  - электробойлер
+  - водонагреватель
+  amount: 75
+  unit: шт.
+  scope: Ориентир для настенного накопительного бойлера до 80 л; объём, готовность выводов и электроподключение
+    уточнить.
+  status: market_estimate
+  samples:
+  - source: redsale
+    amount: 50
+  - source: santehniki_minsk
+    amount: 100
+- code: water_treatment
+  category: WATER_SUPPLY
+  label: Монтаж комплексной системы очистки воды
+  aliases:
+  - водоподготовка
+  - система фильтрации
+  - очистка воды
+  amount: null
+  unit: компл.
+  scope: Состав системы, автоматика и расходные материалы согласуются.
+  status: quote_required
+  samples:
+  - source: santeh_nik
+    amount: 210
+- code: well_equipment
+  category: WATER_SUPPLY
+  label: Обустройство скважины и подключение насоса
+  aliases:
+  - скважина
+  - кессон
+  - адаптер
+  - гидроаккумулятор
+  amount: null
+  unit: объект
+  scope: Оценка после уточнения проекта, оборудования и земляных работ.
+  status: quote_required
+  samples: []
+- code: sewer_point
+  category: SEWERAGE
+  label: Монтаж точки внутренней канализации
+  aliases:
+  - точка канализации
+  - слив
+  - вывод канализации
+  amount: 33
+  unit: точка
+  scope: Подвод к прибору; диаметр и длина уточняются.
+  status: market_estimate
+  samples:
+  - source: redsale
+    amount: 30
+  - source: montazh
+    amount: 35
+  - source: nevium
+    amount: 35
+- code: sewer_external
+  category: SEWERAGE
+  label: Прокладка наружной канализации до 110 мм
+  aliases:
+  - наружная канализация
+  - рыжая труба
+  - оранжевая труба
+  amount: 13
+  unit: м.п.
+  scope: Прокладка трубы в готовой траншее, без земляных работ.
+  status: market_estimate
+  samples:
+  - source: redsale
+    amount: 10
+  - source: sgm_sewer
+    amount: 15
+- code: sewer_revision
+  category: SEWERAGE
+  label: Установка канализационной ревизии
+  aliases:
+  - ревизия
+  - прочистка
+  - ревизионный фитинг
+  amount: 45
+  unit: шт.
+  scope: Установка ревизионного элемента; диаметр и доступ уточняются.
+  status: market_estimate
+  samples:
+  - source: redsale
+    amount: 25
+  - source: redfiks_sewer
+    amount: 65
+- code: septic_install
+  category: SEWERAGE
+  label: Монтаж септика или станции биоочистки
+  aliases:
+  - септик
+  - лос
+  - станция биоочистки
+  amount: null
+  unit: объект
+  scope: Отдельный расчёт оборудования, земляных работ, трассы и монтажа.
+  status: quote_required
+  samples: []
+- code: sewer_internal_pipe
+  category: SEWERAGE
+  label: Прокладка внутренней канализационной трубы
+  aliases:
+  - внутренняя канализация
+  - разводка канализации
+  amount: null
+  unit: м.п.
+  scope: Диаметр, крепления, доступ и количество фитингов уточняются.
+  status: quote_required
+  samples:
+  - source: redsale
+    amount: 12
+- code: mixer_basin
+  category: PLUMBING_FIXTURES
+  label: Монтаж смесителя на умывальник
+  aliases:
+  - смеситель
+  - кран на раковину
+  amount: 52
+  unit: шт.
+  scope: Установка обычного смесителя на готовые выводы.
+  status: market_estimate
+  samples:
+  - source: redsale
+    amount: 25
+  - source: redfiks
+    amount: 60
+  - source: santeh_nik
+    amount: 70
+- code: mixer_bath
+  category: PLUMBING_FIXTURES
+  label: Монтаж смесителя для ванны
+  aliases:
+  - смеситель ванны
+  - кран в ванной
+  amount: 38
+  unit: шт.
+  scope: Монтаж на подготовленную подводку; скрытый монтаж отдельно.
+  status: market_estimate
+  samples:
+  - source: redsale
+    amount: 25
+  - source: redfiks
+    amount: 70
+  - source: sgm_fixtures
+    amount: 20
+- code: mixer_replace
+  category: PLUMBING_FIXTURES
+  label: Замена смесителя
+  aliases:
+  - заменить кран
+  - замена смесителя
+  amount: 58
+  unit: шт.
+  scope: Демонтаж старого и установка нового.
+  status: market_estimate
+  samples:
+  - source: redsale
+    amount: 35
+  - source: redfiks
+    amount: 80
+  - source: santehniki_minsk
+    amount: 60
+- code: toilet_floor
+  category: PLUMBING_FIXTURES
+  label: Монтаж напольного унитаза
+  aliases:
+  - унитаз
+  - унитаз компакт
+  amount: 90
+  unit: шт.
+  scope: Установка напольного прибора на готовые коммуникации; демонтаж отдельно.
+  status: market_estimate
+  samples:
+  - source: redsale
+    amount: 40
+  - source: redfiks
+    amount: 130
+  - source: santeh_nik
+    amount: 90
+  - source: santehniki_minsk
+    amount: 100
+- code: toilet_wall
+  category: PLUMBING_FIXTURES
+  label: Монтаж подвесного унитаза
+  aliases:
+  - подвесной унитаз
+  - чаша на инсталляцию
+  amount: 108
+  unit: шт.
+  scope: Установка чаши на готовую инсталляцию, без рамы.
+  status: market_estimate
+  samples:
+  - source: redfiks
+    amount: 110
+  - source: santeh_nik
+    amount: 105
+- code: toilet_frame
+  category: PLUMBING_FIXTURES
+  label: Монтаж рамы инсталляции
+  aliases:
+  - инсталляция
+  - рама унитаза
+  amount: 118
+  unit: шт.
+  scope: Установка рамы; чаша и отделка отдельно.
+  status: market_estimate
+  samples:
+  - source: redfiks
+    amount: 110
+  - source: santeh_nik
+    amount: 125
+- code: basin
+  category: PLUMBING_FIXTURES
+  label: Монтаж подвесного умывальника
+  aliases:
+  - раковина
+  - умывальник
+  - рукомойник
+  amount: 73
+  unit: шт.
+  scope: Монтаж прибора на подготовленные коммуникации; смеситель отдельно.
+  status: market_estimate
+  samples:
+  - source: redsale
+    amount: 75
+  - source: redfiks
+    amount: 80
+  - source: santeh_nik
+    amount: 65
+- code: basin_cabinet
+  category: PLUMBING_FIXTURES
+  label: Монтаж раковины с тумбой
+  aliases:
+  - мойдодыр
+  - умывальник с тумбой
+  amount: 78
+  unit: компл.
+  scope: Установка комплекта; смеситель и сложная сборка уточняются.
+  status: market_estimate
+  samples:
+  - source: redsale
+    amount: 80
+  - source: redfiks
+    amount: 100
+  - source: sgm_fixtures
+    amount: 55
+- code: bath_acrylic
+  category: PLUMBING_FIXTURES
+  label: Монтаж акриловой ванны
+  aliases:
+  - акриловая ванна
+  - установка ванны
+  amount: 115
+  unit: шт.
+  scope: Установка и подключение; экран и демонтаж отдельно.
+  status: market_estimate
+  samples:
+  - source: redsale
+    amount: 120
+  - source: redfiks
+    amount: 140
+  - source: santeh_nik
+    amount: 85
+- code: bath_cast_iron
+  category: PLUMBING_FIXTURES
+  label: Монтаж чугунной ванны
+  aliases:
+  - чугунная ванна
+  amount: 132
+  unit: шт.
+  scope: Установка и подключение; подъём и демонтаж отдельно.
+  status: market_estimate
+  samples:
+  - source: redsale
+    amount: 100
+  - source: redfiks
+    amount: 190
+  - source: santeh_nik
+    amount: 105
+- code: shower_cabin
+  category: PLUMBING_FIXTURES
+  label: Сборка и установка стандартной душевой кабины
+  aliases:
+  - душевая кабина
+  - душевая кабинка
+  - сборка душа
+  amount: 180
+  unit: шт.
+  scope: Сборка и подключение к готовым коммуникациям; сложные модели отдельно.
+  status: market_estimate
+  samples:
+  - source: redsale
+    amount: 150
+  - source: redfiks
+    amount: 140
+  - source: santeh_nik
+    amount: 250
+- code: shower_corner
+  category: PLUMBING_FIXTURES
+  label: Монтаж душевого уголка
+  aliases:
+  - душевой уголок
+  - душевое ограждение
+  amount: 135
+  unit: шт.
+  scope: Установка ограждения; поддон, трап и гидроизоляция отдельно.
+  status: market_estimate
+  samples:
+  - source: redsale
+    amount: 80
+  - source: redfiks
+    amount: 190
+- code: shower_tray
+  category: PLUMBING_FIXTURES
+  label: Монтаж душевого поддона
+  aliases:
+  - поддон
+  - душевой поддон
+  amount: null
+  unit: шт.
+  scope: Монтаж поддона и подключение слива.
+  status: quote_required
+  samples:
+  - source: redsale
+    amount: 60
+- code: shower_drain
+  category: PLUMBING_FIXTURES
+  label: Монтаж душевого трапа
+  aliases:
+  - трап
+  - линейный трап
+  - слив душа
+  amount: 70
+  unit: шт.
+  scope: Ориентир для монтажа трапа; линейный или точечный тип, гидроизоляцию и отделку уточнить.
+  status: market_estimate
+  samples:
+  - source: redsale
+    amount: 60
+  - source: primeheat
+    amount: 80
+- code: hygienic_shower
+  category: PLUMBING_FIXTURES
+  label: Монтаж гигиенического душа
+  aliases:
+  - гигиенический душ
+  - псевдобиде
+  amount: 75
+  unit: шт.
+  scope: Стандартная установка; скрытая подводка отдельно.
+  status: market_estimate
+  samples:
+  - source: redsale
+    amount: 60
+  - source: redfiks
+    amount: 90
+- code: washing_machine
+  category: PLUMBING_FIXTURES
+  label: Подключение стиральной машины
+  aliases:
+  - стиральная машина
+  - стиралка
+  amount: 48
+  unit: шт.
+  scope: К готовым выводам воды и канализации; переделка коммуникаций отдельно.
+  status: market_estimate
+  samples:
+  - source: montazh
+    amount: 50
+  - source: santehniki_minsk
+    amount: 60
+  - source: sgm_fixtures
+    amount: 35
+- code: dishwasher
+  category: PLUMBING_FIXTURES
+  label: Подключение посудомоечной машины
+  aliases:
+  - посудомоечная машина
+  - посудомойка
+  amount: null
+  unit: шт.
+  scope: К готовым выводам; переделка коммуникаций отдельно.
+  status: quote_required
+  samples:
+  - source: montazh
+    amount: 50
+- code: siphon
+  category: PLUMBING_FIXTURES
+  label: Установка сифона
+  aliases:
+  - сифон
+  - слив раковины
+  amount: 35
+  unit: шт.
+  scope: Монтаж сифона к готовому сливу.
+  status: market_estimate
+  samples:
+  - source: redsale
+    amount: 20
+  - source: santeh_nik
+    amount: 25
+  - source: santehniki_minsk
+    amount: 60
+- code: towel_rail
+  category: PLUMBING_FIXTURES
+  label: Замена водяного полотенцесушителя
+  aliases:
+  - полотенцесушитель
+  - сушилка
+  amount: null
+  unit: шт.
+  scope: Объём переделки труб и отключение стояка уточняются.
+  status: quote_required
+  samples: []
+sources:
+  montazh: https://montazh.by/ceny/
+  redsale: https://redsale.by/prices/remont/plumber
+  santeh_nik: https://www.santeh-nik.by/
+  primeheat: https://primeheat.by/
+  redfiks: https://redfiks.by/prices/minsk/plumber
+  santehniki_minsk: https://santehniki-minsk.by/
+  sgm_sewer: https://sgm.by/articles/prokladka-montazh-zamena-naruzhnoy-kanalizacii-v-minske
+  sgm_fixtures: https://sgm.by/articles/ustanovka-podklyuchenie-zamena-moyki-umyvalnika-smesitelya
+  redfiks_sewer: https://redfiks.by/landing/minsk/plumber/sewer-pipe-installation
+  nevium: https://ooonevium.by/price

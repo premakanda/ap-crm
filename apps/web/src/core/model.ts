@@ -25,6 +25,7 @@ export interface Profile {
   display_name: string | null
 }
 export interface Customer {
+  deleted_at?: string | null
   id: string
   name: string | null
   phone: string | null
@@ -96,8 +97,15 @@ export interface CrmApi {
     input: { customerId: string; description: string; priority: Lead['priority'] },
   ): Promise<unknown>
   changeLead(
-    input: { leadId: string; status: LeadStatus; scheduledAt?: string; completedAt?: string },
+    input: { leadId: string } & (
+      { status: LeadStatus; scheduledAt?: string; completedAt?: string } |
+      { action: 'priority'; priority: Lead['priority'] } |
+      { action: 'delete' }
+    ),
   ): Promise<unknown>
+  updateCustomer(input: { customerId: string } & (
+    { name: string; phone: string } | { action: 'delete' }
+  )): Promise<unknown>
 }
 export const empty: Snapshot = { customers: [], conversations: [], messages: [], leads: [] }
 export const statusNames: Record<LeadStatus, string> = {

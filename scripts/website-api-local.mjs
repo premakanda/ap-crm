@@ -2,6 +2,9 @@ import { spawn, spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
+import { watchPriceList } from './sync-price-list.mjs'
+
+watchPriceList()
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const settings = Object.fromEntries(readFileSync(path.join(root, '.env.crm-live.local'), 'utf8')
@@ -20,9 +23,9 @@ try { local = JSON.parse(status.stdout) } catch { throw new Error('Local status 
 if (local.API_URL !== 'http://127.0.0.1:54321' || !local.SERVICE_ROLE_KEY || !local.ANON_KEY) throw new Error('Expected local API credentials')
 const child = spawn(path.join(root, '.tools', 'deno', process.platform === 'win32' ? 'deno.exe' : 'deno'), [
   'run', '--config=deno.json', '--watch', '--no-lock', '--cached-only', '--node-modules-dir=none', '--allow-env',
-  '--allow-net=127.0.0.1:54325,127.0.0.1:54321,api.telegram.org:443', '../../scripts/website-api-local.ts',
+  '--allow-net=127.0.0.1:54325,127.0.0.1:54321,api.telegram.org:443,openrouter.ai:443,api.groq.com:443', '../../scripts/website-api-local.ts',
 ], { cwd: path.join(root, 'supabase', 'functions'), stdio: 'inherit', env: { ...process.env, ...settings,
-  DENO_DIR: path.join(root, '.deno-cache'), WEBSITE_INTEGRATION_KEY: key,
+  APP_ENV: 'development', DENO_DIR: path.join(root, '.deno-cache'), WEBSITE_INTEGRATION_KEY: key,
   SUPABASE_URL: local.API_URL, SUPABASE_SERVICE_ROLE_KEY: local.SERVICE_ROLE_KEY, SUPABASE_ANON_KEY: local.ANON_KEY,
 } })
 child.on('error', () => { console.error('Local website API could not start; details withheld'); process.exitCode = 1 })

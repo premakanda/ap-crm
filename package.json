@@ -10,6 +10,7 @@
     "apps/web"
   ],
   "scripts": {
+    "knowledge:sync": "node scripts/sync-price-list.mjs",
     "dev": "npm run dev --workspace @aquaprema/web",
     "build": "npm run build --workspace @aquaprema/web",
     "typecheck": "npm run typecheck --workspace @aquaprema/web",

@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { FormEvent } from 'react'
 import { CrmController } from '../core/controller'
+import { LeadsTable } from './LeadsTable'
+import { CustomerContacts } from './CustomerContacts'
 import devLogin from 'virtual:crm-local-login'
 import type { CrmState } from '../core/controller'
 import {
@@ -159,7 +161,7 @@ export function Brand() {
     <a className={styles.brand} href='#/dialogs'>
       <span className={styles.brandMark} aria-hidden='true'>A</span>
       <span>
-        AquaPrema <small>CRM</small>
+        Личный кабинет <small>Aqua Prema</small>
       </span>
     </a>
   )
@@ -195,7 +197,7 @@ function Login({ controller, error }: { controller: CrmController; error: string
       </section>
       <section className={styles.loginForm}>
         <div>
-          <h2>Вход в CRM</h2>
+          <h2>Вход в личный кабинет</h2>
           <p className={styles.muted}>Войдите с учётной записью сотрудника.</p>
           {localTestLogin && (
             <aside className={styles.localLogin} aria-label='Тестовый вход'>
@@ -304,7 +306,7 @@ function Workspace({ controller, state }: { controller: CrmController; state: Cr
     <div className={styles.shell}>
       <aside className={styles.sidebar}>
         <Brand />
-        <nav aria-label='Разделы CRM'>
+        <nav aria-label='Разделы личного кабинета'>
           {Object.entries(names).map(([key, name]) => (
             <a key={key} href={'#/' + key} aria-current={route.page === key ? 'page' : undefined}>
               <Icon kind={key} />
@@ -347,15 +349,13 @@ function Workspace({ controller, state }: { controller: CrmController; state: Cr
           <div className={styles.pageHeading}>
             <div>
               <h1>{names[route.page]}</h1>
-              <p>
+              {route.page !== 'leads' && <p>
                 {route.page === 'dialogs'
                   ? 'Переписка с клиентами и ближайшие действия'
                   : route.page === 'customers'
                   ? 'Клиенты и история их обращений'
-                  : route.page === 'leads'
-                  ? 'От первого обращения до завершённых работ'
                   : 'Текущее состояние доступных вам обращений'}
-              </p>
+              </p>}
             </div>
             <div className={styles.actions}>
               <button
@@ -369,7 +369,7 @@ function Workspace({ controller, state }: { controller: CrmController; state: Cr
                 <span>{state.syncing ? 'Обновляем…' : 'Обновить'}</span>
               </button>
               <button
-                disabled={!data.customers.length}
+                disabled={!data.customers.some(customer => !customer.deleted_at)}
                 onClick={() => {
                   setLeadDraft(null)
                   setCreating((value) => !value)
@@ -410,14 +410,11 @@ function Workspace({ controller, state }: { controller: CrmController; state: Cr
               />
             )
             : route.page === 'customers'
-            ? <Customers data={data} route={route} />
+            ? <Customers controller={controller} data={data} route={route} />
             : route.page === 'leads'
             ? <Leads controller={controller} data={data} route={route} />
             : <Dashboard data={data} />}
         </main>
-        <footer className={styles.footer}>
-          AquaPrema CRM <span>Доступ: {state.profile?.role}</span>
-        </footer>
       </div>
     </div>
   )
@@ -433,7 +430,7 @@ function Dashboard({ data }: { data: Snapshot }) {
         </div>
         <div>
           <dt>Клиенты</dt>
-          <dd>{data.customers.length}</dd>
+          <dd>{data.customers.filter(customer => !customer.deleted_at).length}</dd>
         </div>
         <div>
           <dt>Активные заявки</dt>
@@ -896,12 +893,13 @@ function Composer(
     </form>
   )
 }
-function Customers({ data, route }: { data: Snapshot; route: Route }) {
+function Customers({ controller, data, route }: { controller: CrmController; data: Snapshot; route: Route }) {
   const [search, setSearch] = useState('')
-  const selected = data.customers.find((row) => row.id === route.id)
+  const selected = data.customers.find(row => row.id === route.id && !row.deleted_at)
+  const query = search.trim().toLowerCase()
   const customers = data.customers.filter((row) =>
-    ((row.name || '') + ' ' + (row.phone || '')).toLowerCase().includes(search.toLowerCase())
-  )
+    !row.deleted_at && ((row.name || '') + ' ' + (row.phone || '')).toLowerCase().includes(query)
+  ).sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at) || a.id.localeCompare(b.id))
   return (
     <div className={styles.detailsLayout}>
       <section className={styles.panel}>
@@ -920,10 +918,12 @@ function Customers({ data, route }: { data: Snapshot; route: Route }) {
             <li key={row.id}>
               <a
                 href={'#/customers/' + row.id}
+                className={styles.customerRecord}
                 aria-current={selected?.id === row.id ? 'true' : undefined}
               >
                 <strong>{row.name || 'Клиент без имени'}</strong>
                 <span>{row.phone || 'Телефон не указан'}</span>
+                <time dateTime={row.created_at}>{new Date(row.created_at).toLocaleDateString('ru-RU')}</time>
               </a>
             </li>
           ))}
@@ -943,16 +943,7 @@ function Customers({ data, route }: { data: Snapshot; route: Route }) {
                 <h2>{selected.name || 'Клиент без имени'}</h2>
               </div>
               <div className={styles.detailBody}>
-                <dl className={styles.facts}>
-                  <div>
-                    <dt>Телефон</dt>
-                    <dd>{selected.phone || 'Не указан'}</dd>
-                  </div>
-                  <div>
-                    <dt>В CRM с</dt>
-                    <dd>{date(selected.created_at)}</dd>
-                  </div>
-                </dl>
+                <CustomerContacts key={selected.id} customer={selected} controller={controller} />
                 <h3>Диалоги</h3>
                 {data.conversations.filter((row) => row.customer_id === selected.id).map((row) => (
                   <a className={styles.related} key={row.id} href={'#/dialogs/' + row.id}>
@@ -1037,10 +1028,11 @@ function LeadForm(
           <label>
             Клиент<select
               name='customer'
-              defaultValue={customerId || data.customers[0]?.id}
+              defaultValue={data.customers.find(row => row.id === customerId && !row.deleted_at)?.id ||
+                data.customers.find(row => !row.deleted_at)?.id}
               required
             >
-              {data.customers.map((row) => (
+              {data.customers.filter(row => !row.deleted_at).map((row) => (
                 <option key={row.id} value={row.id}>{row.name || 'Клиент без имени'}</option>
               ))}
             </select>
@@ -1086,9 +1078,6 @@ function Leads(
     <>
       <section className={styles.panel}>
         <div className={styles.panelHeading}>
-          <h2>
-            Все заявки <span className={styles.muted}>· {data.leads.length}</span>
-          </h2>
           <label className={styles.inlineLabel}>
             Статус<select
               aria-label='Фильтр статуса заявок'
@@ -1102,43 +1091,19 @@ function Leads(
             </select>
           </label>
         </div>
-        <ul className={styles.records + ' ' + styles.leadRecords}>
-          {leads.map((row) => {
-            const customer = data.customers.find(customer => customer.id === row.customer_id)
-            return (
-            <li key={row.id}>
-              <div
-                className={styles.leadRow}
-                aria-current={selected?.id === row.id ? 'true' : undefined}
-              >
-                <a href={'#/leads/' + row.id}>
-                  <strong>{customerName(data, row.customer_id)}</strong>
-                  {row.priority !== 'NORMAL' && <span data-priority={row.priority}>{priorityNames[row.priority]}</span>}
-                  {row.agreed_price !== null && <span>{new Intl.NumberFormat('ru', { style: 'currency', currency: 'BYN' }).format(row.agreed_price)}</span>}
-                </a>
-                {customer?.phone
-                  ? <a href={phoneHref(customer.phone)}>{customer.phone}</a>
-                  : <span>—</span>}
-                <span className={styles.leadComment} title={row.description}>{row.description}</span>
-                <time dateTime={row.created_at}>{date(row.created_at)}</time>
-                <span>{leadCategory(row)}</span>
-                <span>{leadSource(row)}</span>
-                <span className={styles.badge} data-status={leadGroup(row.status)}>
-                  {leadGroupNames[leadGroup(row.status)]}
-                </span>
-              </div>
-            </li>
-            )
-          })}
-        </ul>
-        {!leads.length && (
-          <Empty
-            title='Заявок пока нет'
-            description='Создайте заявку по обращению клиента или измените фильтр.'
-          />
-        )}
+        <LeadsTable leads={leads} data={data} controller={controller} />
       </section>
-      {selected && <LeadDetails key={selected.id} controller={controller} lead={selected} data={data} />}
+      {selected && <dialog
+        className={styles.leadDialog}
+        ref={node => { if (node && !node.open) node.showModal() }}
+        aria-label='Карточка заявки'
+        onClose={() => { window.location.hash = '#/leads' }}
+        onCancel={() => { window.location.hash = '#/leads' }}
+      >
+        <div className={styles.leadDialogClose}><button type='button' className={styles.secondary}
+          onClick={() => { window.location.hash = '#/leads' }}>Закрыть</button></div>
+        <LeadDetails key={selected.id} controller={controller} lead={selected} data={data} />
+      </dialog>}
       {route.id && !selected && (
         <Notice alert>Заявка недоступна. Обновите список или выберите другую.</Notice>
       )}

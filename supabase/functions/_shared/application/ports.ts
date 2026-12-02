@@ -8,6 +8,7 @@ import type {
 } from "../domain/models.ts";
 
 export interface CustomerRepository {
+  update(customer: Customer, expectedUpdatedAt: string): Promise<Customer>;
   findById(id: string): Promise<Customer | null>;
   findByChannel(identity: ChannelIdentity): Promise<Customer | null>;
   create(customer: Customer): Promise<Customer>;

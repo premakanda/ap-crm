@@ -470,6 +470,15 @@
   font-size: 12px;
   color: #62797d;
 }
+.customerRecord span {
+  font-size: 1rem;
+  font-weight: 600;
+  color: inherit;
+}
+.customerRecord time {
+  font-size: 0.75rem;
+  color: #62797d;
+}
 .detailBody {
   padding: 20px;
 }
@@ -740,3 +749,90 @@
     padding: 28px;
   }
 }
+.leadsTableScroll {
+  width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+.leadsTable {
+  width: 100%;
+  min-width: 900px;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: .9rem;
+}
+.leadsTable th {
+  padding: 14px 16px;
+  color: #53686e;
+  font-weight: 600;
+  border-bottom: 1px solid #dce6e8;
+  white-space: nowrap;
+}
+.leadsTable td {
+  padding: 14px 16px;
+  border-bottom: 1px solid #e7edef;
+  vertical-align: middle;
+}
+.leadsTable tbody tr:last-child td { border-bottom: 0; }
+.leadsTable tbody tr:hover { background: #f8fbfb; }
+.leadsTable a { color: inherit; text-underline-offset: 3px; }
+.leadsTable .leadPhone { white-space: nowrap; color: #195d70; }
+.leadsTable time { display: block; min-width: 130px; font-variant-numeric: tabular-nums; }
+.leadDescriptionCell { min-width: 250px; width: 40%; overflow-wrap: anywhere; }
+.leadDescriptionCell > a { display: inline-block; padding-block: 8px; text-decoration: none; }
+.leadDescriptionCell > a:hover { text-decoration: underline; }
+.leadsTable .leadPrioritySelect {
+  width: auto;
+  min-width: 115px;
+  min-height: 44px;
+  margin: 0;
+  padding: 8px 28px 8px 10px;
+  background-color: transparent;
+}
+.leadsTable .leadStatusControl {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  background: transparent;
+  white-space: nowrap;
+  text-decoration: none;
+  font-weight: 600;
+}
+.leadStatusControl[data-group='NEW'] { color: #245bb5; }
+.leadStatusControl[data-group='IN_PROGRESS'] { color: #a54b08; }
+.leadStatusControl[data-group='COMPLETED'] { color: #197245; }
+.leadStatusControl[data-group='CANCELLED'] { color: #bd3030; }
+.leadsTable .leadDeleteButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #8b4b4b;
+  box-shadow: none;
+}
+.leadsTable .leadDeleteButton:hover { border-color: currentColor; }
+.leadRowError { display: block; margin-top: 6px; color: #bd3030; }
+.leadsTable .leadsEmpty { padding: 32px 16px; text-align: center; color: #53686e; }
+.srOnly { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.leadDialog {
+  width: min(680px, calc(100vw - 24px));
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  padding: 16px;
+  border: 1px solid #dce6e8;
+  border-radius: 14px;
+  color: #102f38;
+  background: #fff;
+}
+.leadDialog::backdrop { background: rgb(16 47 56 / 40%); }
+.leadDialogClose { display: flex; justify-content: flex-end; margin-bottom: 12px; }
+.contactFields { margin: 0; padding: 0; border: 0; min-width: 0; }
+.contactFields legend { margin-bottom: 16px; font-weight: 600; }

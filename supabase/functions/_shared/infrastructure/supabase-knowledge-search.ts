@@ -7,10 +7,13 @@ export class SupabaseKnowledgeSearch {
     const { data, error } = await this.server.rpc("search_knowledge", {
       p_model: model,
       p_query: JSON.stringify(vector),
-    });
+    }).abortSignal(AbortSignal.timeout(2500));
     if (error || !Array.isArray(data)) {
       throw new BackendError("INTERNAL", "Knowledge search is unavailable");
     }
-    return data as KnowledgeMatch[];
+    const matches = data as KnowledgeMatch[];
+    return Deno.env.get("APP_ENV") === "production"
+      ? matches.filter((match) => !match.source_key.startsWith("synthetic/"))
+      : matches;
   }
 }

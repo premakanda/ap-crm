@@ -1,8 +1,10 @@
 import { BackendError, requireUuid } from "../domain/errors.ts";
-import type { Actor, Lead, LeadStatus } from "../domain/models.ts";
+import type { Actor, Lead, LeadStatus, Priority } from "../domain/models.ts";
 import { jsonObject } from "./messaging-http.ts";
 export function changeLeadStatusHandler(dependencies: {
   authenticate(token: string): Promise<Actor>;
+  priority?(actor: Actor, id: string, priority: Priority): Promise<Lead>;
+  remove?(actor: Actor, id: string): Promise<Lead>;
   change(
     actor: Actor,
     id: string,
@@ -24,6 +26,19 @@ export function changeLeadStatusHandler(dependencies: {
         throw new BackendError("FORBIDDEN", "Staff access is required");
       }
       const body = await jsonObject(request, 8192);
+      const id = requireUuid(body.leadId, "leadId");
+      if (body.action !== undefined) {
+        let data: Lead;
+        if (body.action === "priority" && dependencies.priority &&
+          Object.keys(body).every(key => ["leadId", "action", "priority"].includes(key)) &&
+          typeof body.priority === "string" && ["NORMAL", "HIGH", "URGENT"].includes(body.priority)) {
+          data = await dependencies.priority(actor, id, body.priority as Priority);
+        } else if (body.action === "delete" && dependencies.remove &&
+          Object.keys(body).every(key => ["leadId", "action"].includes(key))) {
+          data = await dependencies.remove(actor, id);
+        } else throw new BackendError("VALIDATION", "Invalid lead action");
+        return Response.json({ data, requestId });
+      }
       if (
         Object.keys(body).some((key) =>
           !["leadId", "status", "scheduledAt", "completedAt"].includes(key)

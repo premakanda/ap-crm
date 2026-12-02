@@ -25,6 +25,8 @@ Deno.serve(browserCors(
       return security.actor(actor);
     },
     change: (actor, id, status, dates) => crm.changeLeadStatus(actor, id, status, dates),
+    priority: (actor, id, priority) => crm.changeLeadPriority(actor, id, priority),
+    remove: (actor, id) => crm.deleteLead(actor, id),
     log: security.log,
   })),
   corsOrigins(),

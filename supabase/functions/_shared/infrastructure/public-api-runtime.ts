@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2.49.8";
 import { Crm } from "../application/crm.ts";
+import { servicePrices } from "./price-list-data.ts";
 import { websiteLeadHandler } from "../adapters/website-http.ts";
 import { requestLimit, safeErrorLog } from "../adapters/production-security.ts";
 import { BackendError } from "../domain/errors.ts";
@@ -14,6 +15,8 @@ import { notificationRuntime } from "./lead-notifications.ts";
 import { SearchKnowledge } from "../application/knowledge.ts";
 import { SupabaseKnowledgeSearch } from "./supabase-knowledge-search.ts";
 import { MockEmbeddingProvider } from "./mock-embedding-provider.ts";
+import { configuredAIProvider } from "./ai-provider-config.ts";
+import { safeAITrace } from "./ai-observability.ts";
 
 export function publicApiHandler() {
   const settings = websiteSettings();
@@ -56,11 +59,15 @@ export function publicApiHandler() {
       ...settings,
       chat: new WebChat(
         new SupabaseWebChatStore(client, settings.integrationKey),
-        new MockAIProvider(),
+        configuredAIProvider(),
         new SearchKnowledge(new SupabaseKnowledgeSearch(client), new MockEmbeddingProvider()),
         crm,
         notifications,
-        () => safeErrorLog({ requestId: crypto.randomUUID(), code: "UNAVAILABLE", status: 503 }),
+        (event) =>
+          event
+            ? safeAITrace(event)
+            : safeErrorLog({ requestId: crypto.randomUUID(), code: "UNAVAILABLE", status: 503 }),
+        Deno.env.get("APP_ENV") === "production" ? [] : servicePrices,
       ),
       limit: (subject, maximum) =>
         requestLimit(consume, subject + ":" + settings.integrationKey, maximum),
